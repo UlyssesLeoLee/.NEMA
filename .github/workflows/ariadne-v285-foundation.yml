@@ -1,0 +1,56 @@
+name: Ariadne V285 native foundation
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/ariadne-v285-foundation.yml','tools/ariadne/v285_foundation.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Obtain pinned MakeHuman CC0 assets
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git init mh
+          git -C mh remote add origin https://github.com/makehumancommunity/makehuman.git
+          git -C mh config core.sparseCheckout true
+          printf '/makehuman/data/3dobjs/base.obj\n/makehuman/data/targets/\n/makehuman/plugins/0_modeling_a_measurement.py\n/LICENSE.md\n/LICENSE.ASSETS.md\n' > mh/.git/info/sparse-checkout
+          git -C mh fetch --depth 1 origin a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+          git -C mh checkout --detach FETCH_HEAD
+          test "$(git -C mh rev-parse HEAD)" = a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+          cp mh/LICENSE.md mh/LICENSE.ASSETS.md evidence/
+      - name: Install verified Blender 4.5.3 LTS
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/blender"
+          cd "$RUNNER_TEMP/blender"
+          base=https://download.blender.org/release/Blender4.5
+          archive=blender-4.5.3-linux-x64.tar.xz
+          curl --fail --location --retry 4 "$base/$archive" -o "$archive"
+          curl --fail --location --retry 4 "$base/blender-4.5.3.sha256" -o checksums.txt
+          grep -F "$archive" checksums.txt | sha256sum -c -
+          tar -xJf "$archive"
+          echo "$PWD/blender-4.5.3-linux-x64" >> "$GITHUB_PATH"
+      - name: Build measured anatomical foundation and native face controls
+        env:
+          MH_ROOT: ${{ github.workspace }}/mh/makehuman
+          MH_COMMIT: a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+          ARIADNE_OUT: ${{ github.workspace }}/evidence
+        run: |
+          set -euo pipefail
+          blender --version > evidence/blender_version.txt
+          blender -b -t 4 --python-exit-code 1 --python tools/ariadne/v285_foundation.py 2>&1 | tee evidence/execution.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ariadne-v285-anatomical-foundation
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
