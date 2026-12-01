@@ -1,4 +1,4 @@
-name: Ariadne V271 CPU toolchain capability probe
+name: Ariadne V284 Blender toolchain capability probe
 on:
   push:
     branches: [ariadne-v271-toolchain-preflight]
@@ -12,7 +12,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 90
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -29,10 +29,19 @@ jobs:
           cp mh/makehuman/data/3dobjs/base.obj evidence/makehuman_base.obj
       - name: Install and test Blender CPU import, cloth and GLB round trip
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y blender python3-numpy
-          mkdir -p evidence
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/blender"
+          cd "$RUNNER_TEMP/blender"
+          base=https://download.blender.org/release/Blender4.5
+          archive=blender-4.5.3-linux-x64.tar.xz
+          curl --fail --location --retry 4 --retry-delay 2 "$base/$archive" -o "$archive"
+          curl --fail --location --retry 4 "$base/blender-4.5.3.sha256" -o checksums.txt
+          grep -F "$archive" checksums.txt | sha256sum -c -
+          tar -xJf "$archive"
+          export PATH="$PWD/blender-4.5.3-linux-x64:$PATH"
+          cd "$GITHUB_WORKSPACE"
           blender --version > evidence/blender_version.txt
+          blender -b --python-expr "import numpy; print(numpy.__version__)" > evidence/blender_numpy.txt
           cat > /tmp/ariadne_probe.py <<'PY'
           import bpy, json, os
           bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -40,6 +49,9 @@ jobs:
           mesh=[o for o in bpy.context.scene.objects if o.type=="MESH"]
           assert mesh and sum(len(o.data.vertices) for o in mesh)>1000
           info={"base_vertices":sum(len(o.data.vertices) for o in mesh),"base_faces":sum(len(o.data.polygons) for o in mesh)}
+          bpy.ops.export_scene.gltf(filepath=os.path.abspath("evidence/makehuman_base_probe.glb"),export_format="GLB",export_draco_mesh_compression_enable=False)
+          assert os.path.getsize("evidence/makehuman_base_probe.glb")>1000
+          info["base_glb_export_pass"]=True
           # Synthetic cloth smoke test, not Ariadne validation.
           bpy.ops.wm.read_factory_settings(use_empty=True)
           bpy.ops.mesh.primitive_grid_add(x_subdivisions=12,y_subdivisions=12,size=2,location=(0,0,2))
@@ -82,6 +94,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ariadne-v271-capability-evidence
+          name: ariadne-v284-capability-evidence
           path: evidence/
           retention-days: 7
