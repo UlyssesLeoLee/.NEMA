@@ -26,10 +26,11 @@ jobs:
           cp mh/LICENSE.md evidence/makehuman_license.md
           test -s mh/makehuman/data/3dobjs/base.obj
           sha256sum mh/makehuman/data/3dobjs/base.obj > evidence/makehuman_asset_sha256.txt
+          cp mh/makehuman/data/3dobjs/base.obj evidence/makehuman_base.obj
       - name: Install and test Blender CPU import, cloth and GLB round trip
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           mkdir -p evidence
           blender --version > evidence/blender_version.txt
           cat > /tmp/ariadne_probe.py <<'PY'
@@ -51,7 +52,7 @@ jobs:
           z1=sum(v.co.z for v in obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices)
           assert z1<z0-0.01,(z0,z1)
           info.update(cloth_smoke_pass=True,cloth_z_sum_delta=z1-z0)
-          bpy.ops.export_scene.gltf(filepath=os.path.abspath("evidence/synthetic_probe.glb"),export_format="GLB")
+          bpy.ops.export_scene.gltf(filepath=os.path.abspath("evidence/synthetic_probe.glb"),export_format="GLB",export_draco_mesh_compression_enable=False)
           bpy.ops.wm.read_factory_settings(use_empty=True)
           bpy.ops.import_scene.gltf(filepath=os.path.abspath("evidence/synthetic_probe.glb"))
           assert any(o.type=="MESH" for o in bpy.context.scene.objects)
