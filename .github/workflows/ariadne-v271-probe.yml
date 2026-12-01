@@ -1,0 +1,99 @@
+name: Ariadne V284 Blender toolchain capability probe
+on:
+  push:
+    branches: [ariadne-v271-toolchain-preflight]
+    paths: ['.github/workflows/ariadne-v271-probe.yml']
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/ariadne-v271-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Obtain public upstream assets
+        run: |
+          mkdir -p evidence
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/makehumancommunity/makehuman.git mh
+          git -C mh sparse-checkout set makehuman/data/3dobjs
+          git -C mh rev-parse HEAD > evidence/makehuman_commit.txt
+          cp mh/LICENSE.md evidence/makehuman_license.md
+          test -s mh/makehuman/data/3dobjs/base.obj
+          sha256sum mh/makehuman/data/3dobjs/base.obj > evidence/makehuman_asset_sha256.txt
+          cp mh/makehuman/data/3dobjs/base.obj evidence/makehuman_base.obj
+      - name: Install and test Blender CPU import, cloth and GLB round trip
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/blender"
+          cd "$RUNNER_TEMP/blender"
+          base=https://download.blender.org/release/Blender4.5
+          archive=blender-4.5.3-linux-x64.tar.xz
+          curl --fail --location --retry 4 --retry-delay 2 "$base/$archive" -o "$archive"
+          curl --fail --location --retry 4 "$base/blender-4.5.3.sha256" -o checksums.txt
+          grep -F "$archive" checksums.txt | sha256sum -c -
+          tar -xJf "$archive"
+          export PATH="$PWD/blender-4.5.3-linux-x64:$PATH"
+          cd "$GITHUB_WORKSPACE"
+          blender --version > evidence/blender_version.txt
+          blender -b --python-expr "import numpy; print(numpy.__version__)" > evidence/blender_numpy.txt
+          cat > /tmp/ariadne_probe.py <<'PY'
+          import bpy, json, os
+          bpy.ops.wm.read_factory_settings(use_empty=True)
+          bpy.ops.wm.obj_import(filepath=os.path.abspath("mh/makehuman/data/3dobjs/base.obj"))
+          mesh=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+          assert mesh and sum(len(o.data.vertices) for o in mesh)>1000
+          info={"base_vertices":sum(len(o.data.vertices) for o in mesh),"base_faces":sum(len(o.data.polygons) for o in mesh)}
+          bpy.ops.export_scene.gltf(filepath=os.path.abspath("evidence/makehuman_base_probe.glb"),export_format="GLB",export_draco_mesh_compression_enable=False)
+          assert os.path.getsize("evidence/makehuman_base_probe.glb")>1000
+          info["base_glb_export_pass"]=True
+          # Synthetic cloth smoke test, not Ariadne validation.
+          bpy.ops.wm.read_factory_settings(use_empty=True)
+          bpy.ops.mesh.primitive_grid_add(x_subdivisions=12,y_subdivisions=12,size=2,location=(0,0,2))
+          obj=bpy.context.object
+          obj.modifiers.new("cloth","CLOTH")
+          scene=bpy.context.scene
+          scene.frame_set(1)
+          z0=sum(v.co.z for v in obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices)
+          for f in range(2,13): scene.frame_set(f)
+          z1=sum(v.co.z for v in obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices)
+          assert z1<z0-0.01,(z0,z1)
+          info.update(cloth_smoke_pass=True,cloth_z_sum_delta=z1-z0)
+          bpy.ops.export_scene.gltf(filepath=os.path.abspath("evidence/synthetic_probe.glb"),export_format="GLB",export_draco_mesh_compression_enable=False)
+          bpy.ops.wm.read_factory_settings(use_empty=True)
+          bpy.ops.import_scene.gltf(filepath=os.path.abspath("evidence/synthetic_probe.glb"))
+          assert any(o.type=="MESH" for o in bpy.context.scene.objects)
+          info["glb_round_trip_pass"]=True
+          with open("evidence/blender_probe.json","w") as f: json.dump(info,f,indent=2)
+          PY
+          blender -b --python-exit-code 1 --python /tmp/ariadne_probe.py
+      - name: MediaPipe public-model smoke test
+        if: always()
+        run: |
+          mkdir -p evidence
+          python -m pip install 'mediapipe==0.10.21'
+          curl --fail --location --retry 2 https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task -o /tmp/face_landmarker.task
+          sha256sum /tmp/face_landmarker.task > evidence/face_landmarker_sha256.txt
+          curl --fail --location --retry 2 https://storage.googleapis.com/mediapipe-assets/portrait.jpg -o /tmp/portrait.jpg
+          python - <<'PY'
+          import mediapipe as mp, json
+          from mediapipe.tasks import python
+          from mediapipe.tasks.python import vision
+          opts=vision.FaceLandmarkerOptions(base_options=python.BaseOptions(model_asset_path="/tmp/face_landmarker.task"))
+          with vision.FaceLandmarker.create_from_options(opts) as detector:
+              r=detector.detect(mp.Image.create_from_file("/tmp/portrait.jpg"))
+          n=len(r.face_landmarks[0]) if r.face_landmarks else 0
+          with open("evidence/landmarker_probe.json","w") as f: json.dump({"landmarks":n,"pass":n>=468,"fixture":"public upstream portrait, not Ariadne"},f)
+          assert n>=468,n
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ariadne-v284-capability-evidence
+          path: evidence/
+          retention-days: 7
