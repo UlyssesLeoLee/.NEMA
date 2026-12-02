@@ -1,0 +1,117 @@
+name: Ariadne V336 topology guarded torso refit
+on:
+  push:
+    branches: [ariadne/v331-asset-recovery]
+    paths: ['.github/workflows/ariadne-v336-torso-refit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  refit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install --quiet numpy scipy
+      - name: Real smooth torso deformation and dimension solve
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import numpy as np, pathlib, json, hashlib, urllib.request, re, ast
+          from scipy.optimize import least_squares
+          from scipy.sparse import coo_matrix,diags,eye
+          from scipy.sparse.linalg import factorized
+          root=pathlib.Path('ariadne/v329/source');out=pathlib.Path('evidence')
+          vs=[];faces=[];group=''
+          for l in (root/'base.obj').read_text().splitlines():
+              t=l.split()
+              if not t:continue
+              if t[0]=='v':vs.append([float(x) for x in t[1:4]])
+              if t[0]=='g':group=t[1]
+              if t[0]=='f' and group=='body':
+                  q=[int(x.split('/')[0])-1 for x in t[1:]];faces.extend([[q[0],q[i],q[i+1]] for i in range(1,len(q)-1)])
+          base=np.array(vs,float);f=np.array(faces);ids=np.unique(f)
+          for l in (root/'caucasian-female-young.target').read_text().splitlines():
+              t=l.split()
+              if len(t)==4 and t[0].isdigit():base[int(t[0])]+=np.array(t[1:],float)
+          scale=1.0589135
+          url='https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/'
+          def fetch(p):return urllib.request.urlopen(url+p,timeout=45).read().decode()
+          ruler=fetch('plugins/0_modeling_a_measurement.py')
+          def loop(name):
+              p=r"self.Measures\['measure/measure-"+name+r"-circ-decr\|incr'\]\s*=\s*(\[[^\]]+\])"
+              return np.array(ast.literal_eval(re.search(p,ruler).group(1)))
+          loops=[loop('bust'),loop('underbust'),loop('waist')]
+          def measure(v):return np.array([np.linalg.norm(np.diff(v[l],axis=0),axis=1).sum()*10*scale for l in loops])
+          def target(name):
+              q=np.zeros_like(base)
+              for l in fetch('data/targets/'+name+'.target').splitlines():
+                  t=l.split()
+                  if len(t)==4 and t[0].isdigit():q[int(t[0])]=np.array(t[1:],float)
+              return q
+          native=target('breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness')
+          edges=np.unique(np.sort(np.concatenate([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]),axis=1),axis=0)
+          e0=np.linalg.norm(base[edges[:,1]]-base[edges[:,0]],axis=1)
+          def cross(v):return np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
+          n0=cross(base);area=np.linalg.norm(n0,axis=1)
+          def qa(v):
+              n=cross(v);ar=np.linalg.norm(n,axis=1)/area
+              flips=int(np.sum((n*n0).sum(1)<=0))
+              el=np.linalg.norm(v[edges[:,1]]-v[edges[:,0]],axis=1)
+              strain=np.abs(el/np.maximum(e0,1e-12)-1)
+              active=strain>1e-6
+              return {'new_relative_face_flips':flips,'min_relative_triangle_area':float(ar.min()),'edge_strain_p99':float(np.quantile(strain,.99)),'active_edge_strain_p99':float(np.quantile(strain[active],.99)) if active.any() else 0,'changed_vertices':int(np.sum(np.linalg.norm(v-base,axis=1)>1e-6))}
+          # Source-native breast shape prior; smooth differential displacement, not remeshing or texture.
+          n=len(base);rr=np.r_[edges[:,0],edges[:,1]];cc=np.r_[edges[:,1],edges[:,0]]
+          A=coo_matrix((np.ones(len(rr)),(rr,cc)),shape=(n,n)).tocsr()
+          L=diags(np.asarray(A.sum(1)).ravel())-A
+          x,y,z=base.T
+          b=base[loops[0]];u=base[loops[1]]
+          by=float(np.median(b[:,1]));uy=float(np.median(u[:,1]))
+          zcenter=float((u[:,2].min()+u[:,2].max())/2)
+          width=float(np.max(np.abs(b[:,0])));depth=float(np.ptp(b[:,2]))
+          # Pick anterior sign from official morph, independently of donor reflection.
+          front=float(np.sign(np.sum(native[:,2]))) or 1.0
+          # Shape prior concentrated on the torso, smooth cutoffs avoid shoulder/arm deformation.
+          goal=np.array([97.5,70.0])
+          trials=[];hashes=set();best=None
+          for smooth in [3,10,30,80,180]:
+              solve=factorized((eye(n)+smooth*L).tocsc())
+              prior=np.column_stack([solve(native[:,j]) for j in range(3)])
+              prior[~np.isin(np.arange(n),ids)]=0
+              for sigma in [.50,.75,1.0,1.25,1.5,1.85]:
+                  wy=np.exp(-.5*((y-by)/sigma)**2)
+                  wu=np.exp(-.5*((y-uy)/max(.50,sigma*.65))**2)
+                  wx=np.exp(-(np.abs(x)/max(width*1.10,.01))**6)
+                  # Broad bilateral anterior displacement, separate from underbust circumference.
+                  p=np.clip(front*(z-zcenter)/max(depth*.5,1e-6),0,1.5)
+                  lobes=.60+.40*np.exp(-.5*((np.abs(x)-width*.43)/(width*.30))**2)
+                  D=np.zeros_like(base);D[:,2]=front*wy*wx*p*lobes
+                  U=np.zeros_like(base);U[:,0]=x*wu*wx;U[:,2]=(z-zcenter)*wu*wx
+                  # Combine a smoothed native morph with a bounded smooth field. Optimize three actual dimensions.
+                  def candidate(q):return base+q[0]*prior+q[1]*D+q[2]*U
+                  def residual(q):
+                      m=measure(candidate(q))[:2]-goal
+                      return np.r_[m,.015*q[0],.015*q[1],.015*q[2]]
+                  sol=least_squares(residual,[.15,.25,-.02],bounds=([0,0,-.4],[1.2,1.7,.4]),max_nfev=100)
+                  v=candidate(sol.x);m=measure(v);q=qa(v)
+                  size=bool(np.max(np.abs(m[:2]-goal))<=.5)
+                  guard=q['new_relative_face_flips']==0 and q['min_relative_triangle_area']>=.5 and q['edge_strain_p99']<=.35 and q['active_edge_strain_p99']<=.35
+                  sha=hashlib.sha256(v.astype('<f4').tobytes()).hexdigest()
+                  unique=sha not in hashes;hashes.add(sha)
+                  err=float(np.linalg.norm(m[:2]-goal))
+                  row={'smooth':smooth,'sigma':sigma,'coefficients':sol.x.tolist(),'measurements_cm':m.tolist(),'geometry':q,'size_gate':size,'geometry_gate':guard,'unique':unique,'geometry_sha256':sha,'error_cm':err}
+                  trials.append(row);rank=(not(size and guard),not guard,err,q['active_edge_strain_p99'])
+                  if best is None or rank<best[0]:best=(rank,v,row)
+          _,v,selected=best
+          np.savez_compressed(out/'V336_neutral_torso_candidate_INTERNAL.npz',source_ids=ids,delta_source_units=(v-base)[ids].astype('<f4'),candidate_source_units=v[ids].astype('<f4'))
+          report={'scope':'measured native body smooth deformation; no collision or art acceptance','baseline_measurements_cm':measure(base).tolist(),'target_bust_underbust_cm':goal.tolist(),'source_frame':{'bust_y':by,'underbust_y':uy,'width':width,'depth':depth,'front':front},'actual_candidates':len(trials),'unique_candidates':len(hashes),'size_and_geometry_pass_count':sum(x['size_gate'] and x['geometry_gate'] for x in trials),'selected':selected,'formal_spherical_react_count':0,'release_allowed':False,'trials':trials}
+          (out/'V336_torso_audit.json').write_text(json.dumps(report,indent=2))
+          print('V336_RESULT',json.dumps({k:v for k,v in report.items() if k!='trials'}),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V336-torso-refit-evidence-NOT-ART-APPROVED
+          path: evidence/
+          if-no-files-found: warn
