@@ -1,0 +1,77 @@
+{
+  "status": "HEAD_NECK_SOURCE_DIAGNOSTIC",
+  "supersedes": "Y>6 crop rejected because it cuts lower jaw",
+  "cut_y_source_units": 5.2,
+  "neck_joint_y": 5.394,
+  "jaw_joint_y": 5.95725,
+  "source_vertices": 19158,
+  "source_uv": 21334,
+  "morph_offsets": 19150,
+  "head_neck_vertices": 4382,
+  "quads": 4356,
+  "triangles": 8712,
+  "uv_split_vertices": 4576,
+  "components": [
+    4382
+  ],
+  "nonmanifold_edges": 0,
+  "open_boundary_edges": 50,
+  "winding_errors": 0,
+  "degenerate_triangles": 0,
+  "glb_bytes": 252200,
+  "roundtrip_max_component_error_m": 2.9792785682936085e-8,
+  "views_row_major": [
+    [
+      0,
+      0
+    ],
+    [
+      45,
+      0
+    ],
+    [
+      90,
+      0
+    ],
+    [
+      270,
+      0
+    ],
+    [
+      315,
+      0
+    ],
+    [
+      180,
+      0
+    ],
+    [
+      0,
+      35
+    ],
+    [
+      0,
+      -35
+    ],
+    [
+      45,
+      -35
+    ]
+  ],
+  "visible_pixels": [
+    13896,
+    15482,
+    16516,
+    16516,
+    15482,
+    13896,
+    13512,
+    14898,
+    15919
+  ],
+  "limitations": [
+    "Open neck crop and natural eye/mouth openings; not a closed full character",
+    "No independent eye assets, rig integration, identity fit, collision or PBR acceptance",
+    "Nine CPU clay views are not independent 2D target drawings"
+  ]
+}
