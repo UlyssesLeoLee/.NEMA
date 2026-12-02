@@ -1,0 +1,73 @@
+{
+  "source_glb_sha": "a8a3bbb91955502e95c458de5a60388c70eb6b94",
+  "readback_bytes": 312024,
+  "mesh_triangles": [
+    8712,
+    2040
+  ],
+  "views": [
+    {
+      "azimuth": 0,
+      "elevation": 0,
+      "skin_pixels": 19144,
+      "eye_pixels": 196
+    },
+    {
+      "azimuth": 45,
+      "elevation": 0,
+      "skin_pixels": 21471,
+      "eye_pixels": 126
+    },
+    {
+      "azimuth": 90,
+      "elevation": 0,
+      "skin_pixels": 23008,
+      "eye_pixels": 20
+    },
+    {
+      "azimuth": 270,
+      "elevation": 0,
+      "skin_pixels": 23008,
+      "eye_pixels": 20
+    },
+    {
+      "azimuth": 315,
+      "elevation": 0,
+      "skin_pixels": 21471,
+      "eye_pixels": 126
+    },
+    {
+      "azimuth": 180,
+      "elevation": 0,
+      "skin_pixels": 19340,
+      "eye_pixels": 0
+    },
+    {
+      "azimuth": 0,
+      "elevation": 35,
+      "skin_pixels": 18676,
+      "eye_pixels": 128
+    },
+    {
+      "azimuth": 0,
+      "elevation": -35,
+      "skin_pixels": 20586,
+      "eye_pixels": 160
+    },
+    {
+      "azimuth": 45,
+      "elevation": -35,
+      "skin_pixels": 21789,
+      "eye_pixels": 60
+    }
+  ],
+  "scope": "Opaque clay CPU z-buffer readback; diagnostic only",
+  "not_passed": [
+    "full surface collision",
+    "iris/cornea",
+    "identity",
+    "expression",
+    "rig",
+    "complete statue"
+  ]
+}
