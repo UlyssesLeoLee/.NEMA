@@ -1,0 +1,100 @@
+name: Ariadne V335 measured torso native morph solve
+on:
+  push:
+    branches: [ariadne/v331-asset-recovery]
+    paths: ['.github/workflows/ariadne-v335-torso.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  torso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install --quiet numpy scipy
+      - name: Solve actual source body dimensions and audit all candidates
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import numpy as np, pathlib, json, hashlib, urllib.request, re, ast
+          from scipy.optimize import least_squares
+          root=pathlib.Path('ariadne/v329/source')
+          out=pathlib.Path('evidence')
+          vs=[];faces=[];group=''
+          for l in (root/'base.obj').read_text().splitlines():
+              t=l.split()
+              if not t:continue
+              if t[0]=='v':vs.append([float(x) for x in t[1:4]])
+              if t[0]=='g':group=t[1]
+              if t[0]=='f' and group=='body':
+                  q=[int(x.split('/')[0])-1 for x in t[1:]]
+                  faces.extend([[q[0],q[i],q[i+1]] for i in range(1,len(q)-1)])
+          base=np.array(vs,float);f=np.array(faces);ids=np.unique(f)
+          for l in (root/'caucasian-female-young.target').read_text().splitlines():
+              t=l.split()
+              if len(t)==4 and t[0].isdigit():base[int(t[0])]+=np.array(t[1:],float)
+          scale=1.0589135
+          url='https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/'
+          sources={}
+          def fetch(path):
+              raw=urllib.request.urlopen(url+path,timeout=45).read();sources[path]=hashlib.sha256(raw).hexdigest();return raw.decode()
+          ruler=fetch('plugins/0_modeling_a_measurement.py')
+          def loop(name):
+              p=r"self.Measures\['measure/measure-"+name+r"-circ-decr\|incr'\]\s*=\s*(\[[^\]]+\])"
+              return np.array(ast.literal_eval(re.search(p,ruler).group(1)))
+          loops=[loop('bust'),loop('underbust'),loop('waist')]
+          def measure(v):
+              return np.array([np.linalg.norm(np.diff(v[l],axis=0),axis=1).sum()*10*scale for l in loops])
+          def target(name):
+              q=np.zeros_like(base)
+              for l in fetch('data/targets/'+name+'.target').splitlines():
+                  t=l.split()
+                  if len(t)==4 and t[0].isdigit():q[int(t[0])]=np.array(t[1:],float)
+              return q
+          bu0,bu1=[target('measure/measure-bust-circ-'+x) for x in ('decr','incr')]
+          un0,un1=[target('measure/measure-underbust-circ-'+x) for x in ('decr','incr')]
+          cup=[target('breast/female-young-averagemuscle-averageweight-maxcup-'+q) for q in ('minfirmness','averagefirmness','maxfirmness')]
+          pref=[target('breast/breast-dist-incr'),target('breast/breast-point-decr')]
+          def signed(x,lo,hi):return abs(x)*(hi if x>=0 else lo)
+          def mesh(co,firm,amount,detail):
+              return base+signed(co[0],bu0,bu1)+signed(co[1],un0,un1)+amount*cup[firm]+detail*pref[0]
+          edges=np.unique(np.sort(np.concatenate([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]),axis=1),axis=0)
+          e0=np.linalg.norm(base[edges[:,1]]-base[edges[:,0]],axis=1)
+          def cross(v):return np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
+          n0=cross(base);area=np.linalg.norm(n0,axis=1);assert np.all(area>1e-10)
+          def qa(v):
+              n=cross(v);ar=np.linalg.norm(n,axis=1)/area
+              flips=int(np.sum((n*n0).sum(1)<=0))
+              el=np.linalg.norm(v[edges[:,1]]-v[edges[:,0]],axis=1)
+              strain=np.abs(el/np.maximum(e0,1e-12)-1)
+              active=strain>1e-6
+              return {'new_relative_face_flips':flips,'min_relative_triangle_area':float(ar.min()),'edge_strain_p99':float(np.quantile(strain,.99)),'active_edge_strain_p99':float(np.quantile(strain[active],.99)) if active.any() else 0,'changed_vertices':int(np.sum(np.linalg.norm(v-base,axis=1)>1e-6))}
+          goal=np.array([97.5,70.0]);baseline=measure(base)
+          trials=[]; best=None; hashes=set()
+          for firm in range(3):
+              for amount in np.linspace(0.0,1.0,10):
+                  detail=0.0
+                  def residual(x):return (measure(mesh(x,firm,amount,detail))[:2]-goal)
+                  sol=least_squares(residual,[0.,0.],bounds=([-1,-1],[1,1]),max_nfev=80,ftol=1e-11,xtol=1e-11,gtol=1e-11)
+                  v=mesh(sol.x,firm,amount,detail);m=measure(v);q=qa(v);err=float(np.linalg.norm(m[:2]-goal))
+                  sha=hashlib.sha256(v.astype('<f4').tobytes()).hexdigest()
+                  unique=sha not in hashes;hashes.add(sha)
+                  size=bool(np.max(np.abs(m[:2]-goal))<=.5)
+                  guard=q['new_relative_face_flips']==0 and q['min_relative_triangle_area']>=.5 and q['edge_strain_p99']<=.35 and q['active_edge_strain_p99']<=.35
+                  row={'firmness_index':firm,'cup_morph':float(amount),'measurement_coefficients':sol.x.tolist(),'measurements_cm':m.tolist(),'error_cm':err,'geometry':q,'size_gate':size,'geometry_gate':guard,'unique':unique,'geometry_sha256':sha}
+                  trials.append(row)
+                  rank=(not(guard and size),not guard,err,q['active_edge_strain_p99'])
+                  if best is None or rank<best[0]:best=(rank,v,row)
+          _,v,selected=best
+          np.savez_compressed(out/'V335_neutral_torso_candidate_INTERNAL.npz',source_ids=ids,delta_source_units=(v-base)[ids].astype('<f4'),candidate_source_units=v[ids].astype('<f4'))
+          report={'scope':'native torso geometry and official tape only; no cloth solve or art approval','body_scale':scale,'target_bust_underbust_cm':goal.tolist(),'baseline_measurements_cm':baseline.tolist(),'source_hashes':sources,'actual_candidates':len(trials),'unique_candidates':len(hashes),'size_and_geometry_pass_count':sum(x['size_gate'] and x['geometry_gate'] for x in trials),'selected':selected,'formal_spherical_react_count':0,'cloth_integration_allowed':False,'release_allowed':False,'trials':trials}
+          (out/'V335_torso_audit.json').write_text(json.dumps(report,indent=2))
+          print('V335_RESULT',json.dumps({k:v for k,v in report.items() if k not in ('trials','source_hashes')}),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V335-neutral-torso-evidence-NOT-ART-APPROVED
+          path: evidence/
+          if-no-files-found: warn
