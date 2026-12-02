@@ -1,0 +1,75 @@
+schema_version: 1
+project: ARIADNE
+policy_id: V342_FORMAL_REACT_TEN_BATCH
+status: POLICY_ONLY_EXECUTION_NOT_STARTED
+precedence: Overrides batch size only; retain V329 geometry, independent reference and release gates.
+base:
+  engineering_checkpoint: Ariadne_V341_V330_Combined.glb
+  sha256: bd8c1c9d9ffbfa3c1a32871cc6866d7e3030605b80edee8287ac87dac7b84a95
+  identity_head_source: V330
+  head_source_sha256: fbdf56144c1f16e39af0ab05cdd3a6deb013d077009caad7848835b22aa9a7e8
+  art_approved: false
+formal_react:
+  batches: 10
+  quota_total: 11880
+  quota_per_batch: 1188
+  qualified_improvements_per_view_per_batch: 3
+  tracks:
+    global_spherical: {views: 266, per_batch: 798, total: 7980}
+    global_representative: {views: 26, per_batch: 78, total: 780}
+    face: {views: 26, per_batch: 78, total: 780}
+    lips: {views: 26, per_batch: 78, total: 780}
+    clothed_bust: {views: 26, per_batch: 78, total: 780}
+    left_shoulder: {views: 26, per_batch: 78, total: 780}
+  unique_credit_key: [track_id, camera_id, qualified_slot]
+  no_cross_credit: true
+  per_batch_qualified_slots: "3*b-2 through 3*b inclusive, with b in 1..10"
+  preserve_existing_camera_ids: true
+  order: Interleave tracks and spherical latitudes; prioritize high residual and independent directional information.
+reference_library:
+  total_unique_slots: 876
+  independent_of_react_quota: true
+  per_batch_totals: [88,88,88,88,88,88,87,87,87,87]
+  tracks:
+    full_body: {total: 266, per_batch: [27,27,27,27,27,27,26,26,26,26]}
+    face: {total: 266, per_batch: [27,27,26,26,26,26,27,27,27,27]}
+    clothed_bust: {total: 266, per_batch: [26,26,27,27,27,27,27,27,26,26]}
+    lips: {total: 26, per_batch: [3,3,3,3,2,2,2,2,3,3]}
+    eyes: {total: 26, per_batch: [2,2,2,2,3,3,3,3,3,3]}
+    left_shoulder: {total: 26, per_batch: [3,3,3,3,3,3,2,2,2,2]}
+  ordering: Reference availability must precede dependent ReAct; may acquire future-batch references early without double credit.
+  requirement: Fresh independent camera-conditioned redraw for each formal cycle; the 876-slot library is separate baseline coverage.
+  eye_views: Mandatory validation, not additional formal credit.
+formal_iteration:
+  - Lock accepted parent hash, pose, exact camera, pixel grid, exposure and reference identity.
+  - Render RGB, gray clay, depth, normal, semantic, triangle ID and landmark evidence.
+  - Generate a new independent same-camera 2D target and validate its calibration, identity, visible semantics and confidence.
+  - Run actual target-driven geometry solve with robust loss, region constraints and protected assets.
+  - Export and reimport GLB; verify changed decoded and evaluated surfaces.
+  - Rerender same view and independent neighboring or held-out views.
+  - Accept only measurable improvement with anatomy, contact, rig and artistic checks; otherwise roll back.
+  - Atomically persist evidence and assign one unused qualified slot only.
+adaptation:
+  review_after_attempts: 10
+  consecutive_failures_before_root_cause_review: 5
+  use: [independent_calibration_checks, huber_loss, visibility_confidence, conditioning, adaptive_view_selection]
+  update: Record causes, update YAML strategy, keep immutable original references and accepted checkpoint history.
+  prohibit: [synthetic_benchmark_credit, numerical_inner_steps_credit, render_only_credit, duplicate_target_credit, forced_harmful_edits]
+  convergence: Record CONVERGED_BEFORE_QUOTA; do not fabricate improvement.
+batch_gate:
+  required_qualified_cycles: 1188
+  all_track_camera_quotas_required: true
+  incomplete_status: BLOCKED_OR_INCOMPLETE
+  do_not_advance_batch_until_gate: true
+  outputs: [checkpoint_glb, cumulative_and_batch_ledger, reference_manifest, before_after_and_heldout_renders, updated_yaml, blocker_report]
+  final_release: All original V329 art and geometry gates, 24 anchors strictly above 95 percent, 256 persistent landmarks, 360-frame loop and full GLB validation.
+current:
+  batch: 1
+  strict_reference_completed: 0
+  formal_qualified_completed: 0
+  previous_v341_numeric_candidates: 10
+  previous_v341_formal_credit: 0
+  blockers:
+    - Independently calibrated same-camera art and raw reference handoff not verified.
+    - Executable independent redraw and evidence-driven geometry loop not yet verified end to end.
+  release_allowed: false
