@@ -1,0 +1,103 @@
+name: Ariadne V332 source-to-rig registration
+on:
+  push:
+    branches: [ariadne/v331-asset-recovery]
+    paths: ['.github/workflows/ariadne-v332-registration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Ariadne-V153-Fast-Verified-GLB-16views-6face-NOT-APPROVED
+          run-id: 45536093389
+          github-token: ${{ github.token }}
+          path: donor
+      - name: Install numerical registration runtime
+        run: python -m pip install --quiet numpy scipy
+      - name: Actual source-body registration and held-out verification
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import numpy as np
+          from scipy.spatial import cKDTree
+          import itertools, pathlib, struct, json, hashlib
+          root=pathlib.Path('ariadne/v329')
+          v=[]; ids=set(); group=''
+          for l in (root/'source/base.obj').read_text().splitlines():
+              t=l.split()
+              if not t: continue
+              if t[0]=='v':v.append(list(map(float,t[1:4])))
+              if t[0]=='g':group=t[1]
+              if t[0]=='f' and group=='body': ids.update(int(x.split('/')[0])-1 for x in t[1:])
+          v=np.asarray(v,dtype=float)
+          for l in (root/'source/caucasian-female-young.target').read_text().splitlines():
+              t=l.split()
+              if len(t)==4 and t[0].isdigit(): v[int(t[0])]+=np.array(t[1:],float)
+          ids=np.array(sorted(ids)); source=v[ids]*.1
+          def load(p):
+              b=p.read_bytes(); n=struct.unpack_from('<I',b,12)[0]; d=json.loads(b[20:20+n]); blob=b[28+n:]
+              def acc(i):
+                  a=d['accessors'][i]; view=d['bufferViews'][a['bufferView']]
+                  dt=np.dtype({5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1'}[a['componentType']])
+                  k={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[a['type']]
+                  start=view.get('byteOffset',0)+a.get('byteOffset',0)
+                  stride=view.get('byteStride',k*dt.itemsize)
+                  return np.ndarray((a['count'],k),dtype=dt,buffer=blob,offset=start,strides=(stride,dt.itemsize)).copy()
+              return d,acc
+          path=next(pathlib.Path('donor').rglob('*.glb'))
+          d,acc=load(path)
+          mesh_i=next(i for i,m in enumerate(d['meshes']) if 'Anatomy' in m.get('name',''))
+          prims=d['meshes'][mesh_i]['primitives']
+          target=np.concatenate([acc(p['attributes']['POSITION']) for p in prims]).astype(float)
+          target=np.unique(target,axis=0)
+          tree=cKDTree(target)
+          rng=np.random.default_rng(331); order=rng.permutation(len(source)); train=order[:int(.8*len(order))]; test=order[int(.8*len(order)):]
+          s=source[train]; candidates=[]
+          for perm in itertools.permutations(range(3)):
+              for sign in itertools.product((-1,1),repeat=3):
+                  P=np.eye(3)[:,perm]*np.array(sign)
+                  x=s@P
+                  scale=np.ptp(target,axis=0)/np.maximum(np.ptp(x,axis=0),1e-12)
+                  shift=(target.max(0)+target.min(0))/2-(x.max(0)+x.min(0))/2*scale
+                  pred=x*scale+shift
+                  dist,_=tree.query(pred)
+                  candidates.append((float(np.median(dist)),P,scale,shift))
+          candidates.sort(key=lambda q:q[0])
+          _,P,scale,shift=candidates[0]
+          # Refine only on training pairs; no test coordinates used for the solve.
+          x=s@P
+          for k in range(20):
+              pred=x*scale+shift
+              dist,ix=tree.query(pred)
+              good=dist<=np.quantile(dist,.65)
+              for j in range(3):
+                  scale[j],shift[j]=np.linalg.lstsq(np.column_stack([x[good,j],np.ones(good.sum())]),target[ix[good],j],rcond=None)[0]
+          pred=(source@P)*scale+shift; dist,ix=tree.query(pred)
+          norm=max(np.ptp(target,axis=0))
+          def stats(z):return {'median_relative':float(np.median(z)/norm),'p95_relative':float(np.quantile(z,.95)/norm),'max_relative':float(np.max(z)/norm)}
+          # Source head subset from native mapping, not a guessed crop.
+          mapping=json.loads((root/'head_neck_mapping.json').read_text())['glb_vertex_to_source_position_and_uv']
+          head_ids=set(a[0] for a in mapping)
+          head=np.array([i for i,k in enumerate(ids) if k in head_ids])
+          heldout_head=np.intersect1d(head,test)
+          report={'scope':'engineering registration only; no identity or artwork approval','source_count':len(source),'target_unique_count':len(target),'source_path':str(root/'source/base.obj'),'donor':str(path),'donor_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'mesh_index':mesh_i,'train_count':len(train),'test_count':len(test),'train':stats(dist[train]),'heldout':stats(dist[test]),'heldout_head':stats(dist[heldout_head]),'head_count':len(head),'unique_target_matches':len(np.unique(ix)),'orientation':P.tolist(),'scale':scale.tolist(),'translation':shift.tolist(),'bbox_extent':np.ptp(target,axis=0).tolist(),'native_head_binding_sha256':hashlib.sha256(pathlib.Path('ariadne/v330/head_eye_binding_diagnostic.glb').read_bytes()).hexdigest()}
+          # Conservative engineering gate; no mesh welding or skin changes on failure.
+          report['registration_gate']=bool(report['heldout_head']['p95_relative']<.002 and report['heldout']['p95_relative']<.003 and len(np.unique(ix))/len(source)>.95)
+          report['release_allowed']=False
+          np.savez_compressed('evidence/source_to_donor.npz',source_ids=ids,target_unique_vertices=target,nearest_target_indices=ix,errors=dist,train=train,test=test,head=head,orientation=P,scale=scale,translation=shift)
+          pathlib.Path('evidence/registration.json').write_text(json.dumps(report,indent=2))
+          print('V332_REGISTRATION_RESULT',json.dumps(report),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V332-source-registration-NOT-ART-APPROVED
+          path: evidence/
+          if-no-files-found: warn
