@@ -1,0 +1,124 @@
+name: Ariadne V339 historical asset recovery bank
+on:
+  push:
+    branches: [ariadne/v331-asset-recovery]
+    paths: ['.github/workflows/ariadne-v339-legacy-bank.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Ariadne-V165-REAL-DETAIL-REPAIR-NOT-ART-APPROVED
+          run-id: 45566056561
+          github-token: ${{ github.token }}
+          path: recovered/V165
+      - uses: actions/download-artifact@v4
+        with:
+          name: Ariadne-V154-Static-Greek-Princess-GLB-18-Views-NOT-ART-APPROVED
+          run-id: 45539959304
+          github-token: ${{ github.token }}
+          path: recovered/V154
+      - uses: actions/download-artifact@v4
+        with:
+          name: V338-face-fit-evidence-NOT-ART-APPROVED
+          run-id: 46975855888
+          github-token: ${{ github.token }}
+          path: recovered/V338
+      - name: Preserve actual historical assets and isolate component scenes
+        run: |
+          mkdir -p evidence/originals evidence/components
+          python - <<'PY'
+          import pathlib, json, struct, hashlib, shutil, re, collections, copy, math
+          out=pathlib.Path('evidence')
+          def load(p):
+              raw=p.read_bytes(); n=struct.unpack_from('<I',raw,12)[0]
+              assert raw[:4]==b'glTF' and struct.unpack_from('<I',raw,8)[0]==len(raw)
+              assert raw[n+24:n+28]==b'BIN'+bytes([0])
+              return json.loads(raw[20:20+n]),raw[28+n:]
+          def write(p,d,b):
+              j=json.dumps(d,separators=(',',':')).encode();j+=b' '*(-len(j)%4)
+              p.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(j)+len(b))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(b),b'BIN'+bytes([0]))+b)
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          def walk(d,roots):
+              q=list(roots);seen=set()
+              while q:
+                  i=q.pop()
+                  if i in seen:continue
+                  seen.add(i);q+=d['nodes'][i].get('children',[])
+              return seen
+          def inspect(p):
+              d,b=load(p);active=walk(d,d['scenes'][d.get('scene',0)]['nodes'])
+              return {'file':str(p),'bytes':p.stat().st_size,'sha256':sha(p),'active_mesh_nodes':sum('mesh' in d['nodes'][i] for i in active),'meshes':len(d.get('meshes',[])),'skins':len(d.get('skins',[])),'animations':len(d.get('animations',[])),'images':len(d.get('images',[])),'materials':len(d.get('materials',[]))}
+          versions={}
+          for version in ['V154','V165','V338']:
+              root=pathlib.Path('recovered')/version
+              models=list(root.rglob('*.glb'))
+              assert len(models)==1,(version,models)
+              p=models[0];row=inspect(p)
+              dest=out/'originals'/p.name;shutil.copy2(p,dest);assert sha(dest)==row['sha256']
+              for x in root.rglob('*.blend'):
+                  dest=out/'originals'/x.name;shutil.copy2(x,dest)
+              for x in root.rglob('*.json'):
+                  if 'audit' in x.name.lower() or 'camera_records' in x.name.lower():
+                      dest=out/'originals'/(version+'_'+x.name);shutil.copy2(x,dest)
+              versions[version]={'glb':row,'files':[{'name':str(x.relative_to(root)),'bytes':x.stat().st_size} for x in root.rglob('*') if x.is_file()]}
+          donor=next(pathlib.Path('recovered/V165').rglob('*.glb'))
+          d,b=load(donor)
+          roots=d['scenes'][d.get('scene',0)]['nodes'];active=walk(d,roots)
+          assert not d.get('skins'), 'V165 not a frozen static donor; do not export unsafe isolated skin'
+          parents={child:i for i,n in enumerate(d['nodes']) for child in n.get('children',[])}
+          categories={
+              'hair_and_strands':r'hair|braid|scalp|lock',
+              'wound_thread':r'one_continuous_wound_gold_thread',
+              'garments_and_trim':r'chiton|himation|cloth|garment|waist_band|hem_edge|swath|drap',
+              'crown_and_jewels':r'crown|diadem|laurel|gem|jewel',
+              'pedestal':r'pedestal|plinth|marble_round_base'
+          }
+          classified={k:[] for k in categories};unclassified=[]
+          for i in sorted(active):
+              n=d['nodes'][i]
+              if 'mesh' not in n:continue
+              m=d['meshes'][n['mesh']];name=n.get('name','')+' '+m.get('name','')
+              match=next((k for k,p in categories.items() if re.search(p,name,re.I)),None)
+              if match:classified[match].append(i)
+              else:unclassified.append({'node':i,'name':name})
+          parts={}
+          for label,selected in classified.items():
+              if not selected:
+                  parts[label]={'status':'not_identified_by_name','nodes':0}
+                  continue
+              keep=set(selected)
+              for i in selected:
+                  while i in parents:
+                      i=parents[i];keep.add(i)
+              z=copy.deepcopy(d)
+              for i in keep:
+                  n=z['nodes'][i]
+                  if i not in selected:n.pop('mesh',None)
+                  if 'children' in n:n['children']=[j for j in n['children'] if j in keep]
+              z['scenes']=[{'name':'V165 recovered '+label,'nodes':[i for i in roots if i in keep]}];z['scene']=0
+              z.pop('animations',None)
+              p=out/'components'/('V165_'+label+'_INTERNAL.glb')
+              write(p,z,b)
+              r,rb=load(p);live=walk(r,r['scenes'][0]['nodes']);live_mesh={i for i in live if 'mesh' in r['nodes'][i]}
+              assert live_mesh==set(selected) and rb==b
+              parts[label]={'status':'isolated_original_geometry_scene','nodes':len(selected),'names':[d['nodes'][i].get('name','') for i in selected],'sha256':sha(p),'bytes':p.stat().st_size,'original_binary_payload_preserved':True,'note':'Unreferenced source meshes remain in container; only selected nodes active. No retarget or fit claim.'}
+          assert parts['hair_and_strands']['nodes']>0 and parts['wound_thread']['nodes']>0
+          report={'scope':'byte-exact original checkpoints and isolated legacy component scenes; no new integration or art approval','versions':versions,'parts':parts,'unclassified_active_mesh_nodes':unclassified,'preserved_v338_unmodified':True,'missing_required_legacy_assets':['V286_Legacy_Components.glb','V314_Fabric_Material_Pilot.glb','V324_Macro_Head_Internal.glb','V316_2D_Reference_Library.zip'],'release_allowed':False}
+          (out/'V339_legacy_recovery.json').write_text(json.dumps(report,indent=2))
+          print('V339_RESULT',json.dumps({'versions':{k:v['glb'] for k,v in versions.items()},'parts':{k:{'nodes':v['nodes'],'status':v['status']} for k,v in parts.items()},'unclassified':len(unclassified),'release_allowed':False}),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V339-original-legacy-bank-INTERNAL
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 90
