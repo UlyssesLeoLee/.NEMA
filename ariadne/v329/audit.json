@@ -1,0 +1,30 @@
+{
+  "status": "SOURCE_HEAD_DIAGNOSTIC_ONLY",
+  "upstream": {
+    "base.obj": "d26635e9326e3cca30778fd7b9c00062b03cce09",
+    "caucasian-female-young.target": "9d1f0cbeedc9a6a51abe33f1ebb5fa7c5a7edbf1"
+  },
+  "source_vertices": 19158,
+  "source_uv": 21334,
+  "body_faces": 13378,
+  "morph_offsets": 19150,
+  "head_source_vertices": 3949,
+  "head_polygons": 3902,
+  "triangles": 7804,
+  "uv_split_vertices": 4094,
+  "nonmanifold_edges": 0,
+  "boundary_edges": 94,
+  "inconsistent_interior_edge_winding": 0,
+  "degenerate_triangles": 0,
+  "connected_component_vertex_counts": [
+    3949
+  ],
+  "glb_bytes": 225860,
+  "roundtrip_max_component_error_m": 2.9792785682936085e-8,
+  "limits": [
+    "Head crop, not finished sculpture",
+    "No eye/teeth/rig integration or target fitting",
+    "No self-intersection or artistic acceptance test",
+    "Source units converted from decimeters to meters"
+  ]
+}
