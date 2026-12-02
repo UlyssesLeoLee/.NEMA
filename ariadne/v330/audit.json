@@ -1,0 +1,101 @@
+{
+  "status": "DIAGNOSTIC_NOT_FINAL",
+  "source_body_sha": "d26635e9326e3cca30778fd7b9c00062b03cce09",
+  "morph_sha": "9d1f0cbeedc9a6a51abe33f1ebb5fa7c5a7edbf1",
+  "eye_obj_sha": "01562a9caf4dca9ebb1fd5c24db083c17e724330",
+  "eye_binding_sha": "22bc5f77f398c59088804f7f4c9bb0e39d38661d",
+  "morph_count": 19150,
+  "eye_binding_count": 1064,
+  "scale": [
+    0.8481980342191481,
+    0.8094660640135233,
+    0.8089932002632155
+  ],
+  "max_binding_weight_sum_error": 0.000010000000000065512,
+  "head": {
+    "source_vertices": 4382,
+    "uv_split_vertices": 4576,
+    "triangles": 8712,
+    "degenerate_triangles": 0,
+    "nonmanifold_edges": 0,
+    "boundary_edges": 50,
+    "winding_errors": 0
+  },
+  "eyes": {
+    "source_vertices": 1064,
+    "uv_split_vertices": 1076,
+    "triangles": 2040,
+    "degenerate_triangles": 0,
+    "nonmanifold_edges": 0,
+    "boundary_edges": 80,
+    "winding_errors": 0
+  },
+  "eye_components_by_side": [
+    {
+      "sign": -1,
+      "vertices": 532,
+      "center_m": [
+        -0.02882691726990395,
+        0.6792883928989808,
+        0.1198275686102041
+      ],
+      "bounds_m": [
+        [
+          -0.04445887561994904,
+          -0.01319812917218784
+        ],
+        [
+          0.6640090707888326,
+          0.6950491853649909
+        ],
+        [
+          0.1046800633207721,
+          0.12837957119521823
+        ]
+      ]
+    },
+    {
+      "sign": 1,
+      "vertices": 532,
+      "center_m": [
+        0.028826789798099425,
+        0.6792884552456611,
+        0.11982758055569281
+      ],
+      "bounds_m": [
+        [
+          0.01319812917218784,
+          0.04445887561994904
+        ],
+        [
+          0.6640090707888326,
+          0.695049185364991
+        ],
+        [
+          0.1046800633207721,
+          0.12837957119521823
+        ]
+      ]
+    }
+  ],
+  "eye_bounds_m": [
+    [
+      -0.04445887561994904,
+      0.04445887561994904
+    ],
+    [
+      0.6640090707888326,
+      0.695049185364991
+    ],
+    [
+      0.1046800633207721,
+      0.12837957119521823
+    ]
+  ],
+  "glb_bytes": 312024,
+  "limits": [
+    "Eye topology and rest-pose proxy fitting only",
+    "No iris texture, gaze, cornea shading, eyelid contact or self-intersection verification",
+    "No identity reconstruction, rig, or complete sculpture integration"
+  ]
+}
