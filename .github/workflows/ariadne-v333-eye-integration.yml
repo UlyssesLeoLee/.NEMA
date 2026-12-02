@@ -32,7 +32,7 @@ jobs:
           python - <<'PY'
           import pathlib, json, struct, hashlib, re, numpy as np
           def read(p):
-              b=p.read_bytes(); n=struct.unpack_from('<I',b,12)[0]
+              b=p.read_bytes(); n=struct.unpack_from('<I',b,12)[0]; assert b[:4]==b'glTF' and struct.unpack_from('<I',b,8)[0]==len(b) and b[24+n:28+n]==b'BIN'+bytes([0])
               return json.loads(b[20:20+n]),bytearray(b[28+n:])
           def acc(d,b,i):
               a=d['accessors'][i]; v=d['bufferViews'][a['bufferView']]
@@ -93,7 +93,7 @@ jobs:
                   d['buffers'][0]['byteLength']=len(b)
                   js=json.dumps(d,separators=(',',':')).encode();js+=b' '*(-len(js)%4)
                   out=pathlib.Path('evidence/Ariadne_V333_Engineering_INTERNAL.glb')
-                  out.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(js)+len(b))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(b),b'BIN\\0')+b)
+                  out.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(js)+len(b))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(b),b'BIN'+bytes([0]))+b)
                   rd,rb=read(out); qp=rd['meshes'][mi]['primitives'][-1]
                   assert np.array_equal(acc(rd,rb,qp['attributes']['JOINTS_0']),jj)
                   assert np.allclose(acc(rd,rb,qp['attributes']['WEIGHTS_0']).sum(1),1)
