@@ -1,0 +1,224 @@
+name: Ariadne V340 combined historical geometry GLB
+on:
+  push:
+    branches: [ariadne/v331-asset-recovery]
+    paths: ['.github/workflows/ariadne-v340-combined.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  combine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: V339-original-legacy-bank-INTERNAL
+          run-id: 46990746331
+          github-token: ${{ github.token }}
+          path: bank
+      - run: python -m pip install --quiet numpy scipy libigl
+      - name: Register and merge real historical components into rigged sculpture
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import numpy as np, pathlib, struct, json, hashlib, re, copy
+          from scipy.spatial import cKDTree
+          from scipy.spatial.transform import Rotation
+          import igl
+          out=pathlib.Path('output')
+          def load(p):
+              raw=p.read_bytes(); n=struct.unpack_from('<I',raw,12)[0]
+              assert raw[:4]==b'glTF' and struct.unpack_from('<I',raw,8)[0]==len(raw) and raw[24+n:28+n]==b'BIN'+bytes([0])
+              return json.loads(raw[20:20+n]),bytearray(raw[28+n:])
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          def acc(d,b,i):
+              a=d['accessors'][i];v=d['bufferViews'][a['bufferView']]
+              dt=np.dtype({5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1',5122:'<i2',5120:'i1'}[a['componentType']]);k={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[a['type']]
+              off=v.get('byteOffset',0)+a.get('byteOffset',0)
+              q=np.ndarray((a['count'],k),dtype=dt,buffer=b,offset=off,strides=(v.get('byteStride',k*dt.itemsize),dt.itemsize)).copy()
+              if a.get('normalized') and a['componentType']!=5126:q=q.astype(float)/np.iinfo(dt).max
+              return q
+          def worlds(d):
+              nodes=d['nodes'];parents={c:i for i,n in enumerate(nodes) for c in n.get('children',[])};cache={}
+              def mat(i):
+                  if i in cache:return cache[i]
+                  n=nodes[i]
+                  if 'matrix' in n:q=np.array(n['matrix']).reshape(4,4).T
+                  else:
+                      q=np.eye(4);q[:3,:3]=Rotation.from_quat(n.get('rotation',[0,0,0,1])).as_matrix()@np.diag(n.get('scale',[1,1,1]));q[:3,3]=n.get('translation',[0,0,0])
+                  cache[i]=mat(parents[i])@q if i in parents else q;return cache[i]
+              roots=d['scenes'][d.get('scene',0)]['nodes'];active=set();q=list(roots)
+              while q:
+                  i=q.pop()
+                  if i in active:continue
+                  active.add(i);q+=nodes[i].get('children',[])
+              return {i:mat(i) for i in range(len(nodes))},parents,active
+          def xform(p,m):return (np.c_[p,np.ones(len(p))]@m.T)[:,:3]
+          def name(d,i):
+              n=d['nodes'][i];return n.get('name','')+' '+(d['meshes'][n['mesh']].get('name','') if 'mesh' in n else '')
+          def worldmesh(d,b,W,i):
+              n=d['nodes'][i];vs=[];fs=[];cnt=0
+              for p in d['meshes'][n['mesh']]['primitives']:
+                  v=acc(d,b,p['attributes']['POSITION']).astype(float);f=acc(d,b,p['indices']).reshape(-1,3).astype(int)
+                  vs.append(xform(v,W[i]));fs.append(f+cnt);cnt+=len(v)
+              return np.concatenate(vs),np.concatenate(fs)
+          base=next(pathlib.Path('bank/originals').glob('Ariadne_V338*.glb'));legacy=next(pathlib.Path('bank/originals').glob('Ariadne_V165*.glb'))
+          assert sha(base)=='8594fc485502500d66aec0766c41d0e8f2e54a528a7c6941ac35e30850358383'
+          assert sha(legacy)=='cfa380187882d16957129f41d4b9f6efd40a87707127e813787200831bd5070d'
+          d,b=load(base);l,lb=load(legacy);W,P,active=worlds(d);LW,LP,la=worlds(l)
+          bi=next(i for i in active if 'skin' in d['nodes'][i] and 'Anatomy' in name(d,i));li=next(i for i in la if 'mesh' in l['nodes'][i] and 'Anatomy' in name(l,i))
+          body=d['meshes'][d['nodes'][bi]['mesh']]['primitives'][0]
+          pos=acc(d,b,body['attributes']['POSITION']).astype(float);tri=acc(d,b,body['indices']).reshape(-1,3).astype(int)
+          sk=d['skins'][d['nodes'][bi]['skin']];ib=acc(d,b,sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
+          J=np.array([W[j]@ib[k] for k,j in enumerate(sk['joints'])]);ji=acc(d,b,body['attributes']['JOINTS_0']).astype(int);ww=acc(d,b,body['attributes']['WEIGHTS_0']).astype(float)
+          vh=np.c_[pos,np.ones(len(pos))];bv=np.zeros_like(pos)
+          for k in range(ji.shape[1]):bv+=np.einsum('nij,nj->ni',J[ji[:,k]],vh)[:,:3]*ww[:,k,None]
+          lv,lf=worldmesh(l,lb,LW,li)
+          # Robust head registration using real evaluated body surface, no reference-image claims.
+          sh=lv[lv[:,1]>lv[:,1].max()-.255];th=bv[pos[:,1]>pos[:,1].max()-.255]
+          sh=np.unique(np.round(sh,7),axis=0);th=np.unique(np.round(th,7),axis=0)
+          assert len(sh)>500 and len(th)>500
+          tree=cKDTree(th);R=np.eye(3);t=np.median(th,0)-np.median(sh,0)
+          for k in range(30):
+              pred=sh@R.T+t;dist,ind=tree.query(pred);sel=dist<np.quantile(dist,.8)
+              a=pred[sel];z=th[ind[sel]];ac=a.mean(0);zc=z.mean(0)
+              u,s,vt=np.linalg.svd((a-ac).T@(z-zc));r=vt.T@u.T
+              if np.linalg.det(r)<0:vt[-1]*=-1;r=vt.T@u.T
+              R=r@R;t=r@t+zc-r@ac
+          dist=tree.query(sh@R.T+t)[0]
+          reg={'median_mm':float(np.median(dist)*1000),'p95_mm':float(np.quantile(dist,.95)*1000),'rotation_deg':float(Rotation.from_matrix(R).magnitude()*180/np.pi),'translation_m':t.tolist(),'source_vertices':len(sh),'target_vertices':len(th)}
+          assert reg['p95_mm']<25 and reg['rotation_deg']<35,reg
+          head_names=[(i,d['nodes'][i].get('name','')) for i in sk['joints']]
+          heads=[i for i,n in head_names if n.lower() in ('head','head01','head02')]
+          assert heads,head_names
+          head=next((i for i in heads if d['nodes'][i].get('name','').lower()=='head'),heads[0]);HI=np.linalg.inv(W[head])
+          body_before=hashlib.sha256(pos.astype('<f4').tobytes()).hexdigest()
+          def add(a,component,typ,target,bounds=False):
+              global b
+              a=np.ascontiguousarray(a)
+              while len(b)%4:b.append(0)
+              off=len(b);b.extend(a.tobytes());d['bufferViews'].append({'buffer':0,'byteOffset':off,'byteLength':a.nbytes,'target':target})
+              z={'bufferView':len(d['bufferViews'])-1,'componentType':component,'count':len(a),'type':typ}
+              if bounds:z.update(min=a.min(0).tolist(),max=a.max(0).tolist())
+              d['accessors'].append(z);return len(d['accessors'])-1
+          def normals(v,f):
+              c=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]);n=np.zeros_like(v)
+              for k in range(3):np.add.at(n,f[:,k],c)
+              return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
+          mo=len(d['materials']);assert not l.get('textures')
+          d['materials']+=copy.deepcopy(l['materials'])
+          roots=d['scenes'][d.get('scene',0)]['nodes']
+          removed=[]
+          def remove(i):
+              # Remove only mesh instance; preserve graph/joints/children.
+              n=d['nodes'][i]
+              if 'mesh' in n:removed.append(name(d,i));n.pop('mesh')
+          restored=[]
+          def append(i,fn,parent=None,group=''):
+              n=l['nodes'][i];m=l['meshes'][n['mesh']];pr=[]
+              for p in m['primitives']:
+                  vp=acc(l,lb,p['attributes']['POSITION']).astype(float);f=acc(l,lb,p['indices']).reshape(-1,3).astype(int)
+                  v=fn(xform(vp,LW[i]))
+                  if parent is not None:v=xform(v,np.linalg.inv(W[parent]))
+                  a={'POSITION':add(v.astype('<f4'),5126,'VEC3',34962,True),'NORMAL':add(normals(v,f).astype('<f4'),5126,'VEC3',34962)}
+                  for key,typ in [('TEXCOORD_0','VEC2'),('TEXCOORD_1','VEC2'),('COLOR_0',None)]:
+                      if key in p['attributes']:
+                          q=acc(l,lb,p['attributes'][key]).astype('<f4');a[key]=add(q,5126,typ or ('VEC'+str(q.shape[1])),34962)
+                  g={'attributes':a,'indices':add(f.ravel().astype('<u4'),5125,'SCALAR',34963),'mode':4}
+                  if 'material' in p:g['material']=mo+p['material']
+                  pr.append(g)
+              mi=len(d['meshes']);d['meshes'].append({'name':'V340_RESTORED_'+m.get('name',str(i)),'primitives':pr});ni=len(d['nodes']);d['nodes'].append({'name':'V340_RESTORED_'+n.get('name',str(i)),'mesh':mi})
+              if parent is None:roots.append(ni)
+              else:d['nodes'][parent].setdefault('children',[]).append(ni)
+              restored.append({'group':group,'source_node':n.get('name',''),'source_mesh':m.get('name',''),'node':ni,'parent':parent})
+          # Recover all 177 hair and 3 crown instances, rigidly bound to existing head joint.
+          hairpat=r'hair|braid|scalp|lock';crownpat=r'crown|diadem|laurel|gem|jewel'
+          selected=[i for i in sorted(la) if 'mesh' in l['nodes'][i] and re.search(hairpat+'|'+crownpat,name(l,i),re.I)]
+          assert len(selected)>=180,len(selected)
+          for i in active:
+              if i!=bi and 'mesh' in d['nodes'][i] and re.search(hairpat+'|'+crownpat,name(d,i),re.I):remove(i)
+          for i in selected:append(i,lambda p:p@R.T+t,parent=head,group='hair' if re.search(hairpat,name(l,i),re.I) else 'crown')
+          # Actual single continuous wound thread, adapted from legacy ball and pedestal attachment.
+          audit=json.loads((pathlib.Path('bank/originals')/'V165_audit.json').read_text())
+          def blender_to_gltf(p):return np.array([p[0],p[2],-p[1]],float)
+          lc=blender_to_gltf(audit['palm']['center']);le=blender_to_gltf(audit['gold']['endpoint'])
+          thread=[i for i in la if 'mesh' in l['nodes'][i] and 'One_Continuous_Wound_Gold_Thread' in name(l,i)]
+          assert len(thread)==1
+          # Use the existing ball's center only if associated with actual skinned palm.
+          balls=[i for i in active if 'mesh' in d['nodes'][i] and re.search(r'Golden_Orb_Actual_Sphere|Golden_Orb|Gold_Ball',name(d,i),re.I)]
+          wrists=[(i,n) for i,n in head_names if n.lower() in ('wrist.l','wrist.r')]
+          fingers=[(i,n) for i,n in head_names if re.search(r'finger[2345]-1\.[LR]$',n,re.I)]
+          side='L' if lc[0]<0 else 'R'
+          candidates=[]
+          for w,n in wrists:
+              side0=n[-1].upper();kn=[W[i][:3,3] for i,s in fingers if s[-1].upper()==side0]
+              if len(kn)>=3:
+                  palm=(W[w][:3,3]+np.mean(kn,axis=0))/2
+                  candidates.append((side0,palm))
+          assert candidates,(wrists,fingers[:5])
+          palm=min(candidates,key=lambda p:np.linalg.norm(p[1]-lc))[1]
+          radius=float(audit['palm']['radius'])
+          # Search closest superior skin surface in real palm region.
+          region=bv[np.linalg.norm(bv-palm,axis=1)<.045]
+          if len(region):
+              near=region[np.linalg.norm((region-palm)[:,[0,2]],axis=1)<.022]
+              if len(near):palm=near[np.argmax(near[:,1])]
+          target=palm+np.array([0,radius,0])
+          if balls:
+              ballv,_=worldmesh(d,b,W,balls[0]);bc=(ballv.max(0)+ballv.min(0))/2
+              if np.linalg.norm(bc-target)<.04:target=bc
+          # Preserve wound ball as a rigid translation, blend the free strand to unchanged base.
+          shft=target-lc
+          def threadwarp(v):
+              near=np.linalg.norm(v-lc,axis=1)<=radius*1.13
+              s=np.clip((v[:,1]-le[1])/max(lc[1]-radius-le[1],.01),0,1);s=s*s*(3-2*s);s[near]=1
+              return v+s[:,None]*shft
+          for i in active:
+              if 'mesh' in d['nodes'][i] and (i in balls or re.search(r'Single_Gold_Thread|One_Gold_Thread|Continuous_Gold_Thread',name(d,i),re.I)):remove(i)
+          append(thread[0],threadwarp,group='continuous_wound_thread')
+          # Restore legacy violet drape and its edge trim, transfer static pose then project to body.
+          # Preserve V338 white fabric, current measured body, skins, and all animation channels.
+          uid,first,inv=np.unique(np.round(bv,7),axis=0,return_index=True,return_inverse=True);bv0=bv[first];bf=inv[tri]
+          bf=bf[(bf[:,0]!=bf[:,1])&(bf[:,0]!=bf[:,2])&(bf[:,1]!=bf[:,2])]
+          def sd(q):
+              return igl.signed_distance(np.ascontiguousarray(q,float),np.ascontiguousarray(bv0,float),np.ascontiguousarray(bf,np.int64),igl.SIGNED_DISTANCE_TYPE_PSEUDONORMAL)
+          test=sd((bv0.max(0)+1)[None,:])[0][0];assert test>0
+          violet=[i for i in la if 'mesh' in l['nodes'][i] and re.search(r'V154_Structural_Purple|V154_Deep_Purple_Back|V154_Gold_Edge_FrontDiagonal|V154_Back_Carved_Gold_Trim',name(l,i),re.I)]
+          cloth=[];plans={}
+          for i in violet:
+              v,f=worldmesh(l,lb,LW,i);s0=sd(v)[0];q=v.copy()
+              # Conservative contact projection with fixed iteration count; not physical cloth dynamics.
+              for k in range(8):
+                  s,_,_,n=sd(q);mask=s<.003
+                  if not mask.any():break
+                  q[mask]+=np.asarray(n)[mask]*(.003-s[mask,None])
+              s1=sd(q)[0];ed=np.unique(np.sort(np.concatenate([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]),axis=1),axis=0);a=np.linalg.norm(v[ed[:,1]]-v[ed[:,0]],axis=1);z=np.linalg.norm(q[ed[:,1]]-q[ed[:,0]],axis=1);valid=a>1e-6
+              strain=float(np.quantile(np.abs(z[valid]/a[valid]-1),.95))
+              good=bool((s1<-.001).sum()==0 and strain<.45)
+              cloth.append({'name':name(l,i),'before_penetrating':int((s0<-.001).sum()),'after_penetrating':int((s1<-.001).sum()),'strain_p95':strain,'accepted':good})
+              if good:plans[i]=(cKDTree(v),q)
+          if violet and len(plans)==len(violet):
+              for i in active:
+                  if 'mesh' in d['nodes'][i] and re.search(r'V153_Purple_Himation|V153_Purple_Hip_Sculptural|V153_Golden_Embroidered_RealHem',name(d,i),re.I):remove(i)
+              for i,(tr,q) in plans.items():append(i,lambda p,tr=tr,q=q:q[tr.query(p)[1]],group='legacy_violet_drape')
+          # Encode combined single GLB and verify all required preserved channels.
+          while len(b)%4:b.append(0)
+          d['buffers'][0]['byteLength']=len(b);js=json.dumps(d,separators=(',',':')).encode();js+=b' '*(-len(js)%4)
+          path=out/'Ariadne_V340_Combined.glb';path.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(js)+len(b))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(b),b'BIN'+bytes([0]))+b)
+          rd,rb=load(path);RW,RP,ra=worlds(rd)
+          assert len(rd['skins'])==1 and len(rd['animations'])==5
+          assert hashlib.sha256(acc(rd,rb,rd['meshes'][rd['nodes'][bi]['mesh']]['primitives'][0]['attributes']['POSITION']).astype('<f4').tobytes()).hexdigest()==body_before
+          assert all(x['node'] in ra for x in restored)
+          report={'status':'COMBINED_ENGINEERING_CANDIDATE_NOT_ART_APPROVED','glb':path.name,'bytes':path.stat().st_size,'sha256':sha(path),'base_sha256':sha(base),'legacy_sha256':sha(legacy),'head_registration':reg,'head_joint':d['nodes'][head].get('name'),'restored_count':len(restored),'restored_groups':{g:sum(x['group']==g for x in restored) for g in set(x['group'] for x in restored)},'removed_instances':removed,'active_mesh_nodes':sum('mesh' in rd['nodes'][i] for i in ra),'skin_count':len(rd['skins']),'animations':len(rd['animations']),'body_positions_preserved':True,'thread_ball_translation_m':shft.tolist(),'thread_target_center':target.tolist(),'thread_palm_contact_not_certified':True,'violet_cloth_audit':cloth,'violet_restored':bool(violet and len(plans)==len(violet)),'restored':restored,'missing':['V286 legacy component original','V314/V324 original geometry and PBR assets','V316 reference archive'],'art_approval':False}
+          (out/'V340_audit.json').write_text(json.dumps(report,indent=2))
+          print('V340_RESULT',json.dumps({k:v for k,v in report.items() if k not in ('restored','removed_instances')}),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Ariadne-V340-Combined-GLB
+          path: output/
+          if-no-files-found: warn
