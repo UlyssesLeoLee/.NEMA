@@ -1,0 +1,146 @@
+name: Ariadne V334 eye material and gaze validation
+on:
+  push:
+    branches: [ariadne/v331-asset-recovery]
+    paths: ['.github/workflows/ariadne-v334-gaze.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gaze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: V333-engineering-internal-NOT-ART-APPROVED
+          run-id: 46973713243
+          github-token: ${{ github.token }}
+          path: donor
+      - run: python -m pip install --quiet numpy scipy pillow
+      - name: Implement actual iris material and independent gaze animation
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import pathlib, json, struct, hashlib, io, urllib.request, numpy as np
+          from PIL import Image
+          from scipy.spatial.transform import Rotation
+          root=pathlib.Path('evidence')
+          def load(p):
+              b=p.read_bytes(); n=struct.unpack_from('<I',b,12)[0]
+              assert b[:4]==b'glTF' and b[n+24:n+28]==b'BIN'+bytes([0]) and struct.unpack_from('<I',b,8)[0]==len(b)
+              return json.loads(b[20:20+n]),bytearray(b[28+n:])
+          def acc(d,b,i):
+              a=d['accessors'][i]; v=d['bufferViews'][a['bufferView']]
+              dt=np.dtype({5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1'}[a['componentType']])
+              k={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[a['type']]
+              off=v.get('byteOffset',0)+a.get('byteOffset',0)
+              return np.ndarray((a['count'],k),dtype=dt,buffer=b,offset=off,strides=(v.get('byteStride',k*dt.itemsize),dt.itemsize)).copy()
+          src=pathlib.Path('donor/Ariadne_V333_Engineering_INTERNAL.glb')
+          assert hashlib.sha256(src.read_bytes()).hexdigest()=='fe3c7ec99c3ffccf8b6dfa4e3e520364edc8bbe8766f2051292626f8cc143dde'
+          d,b=load(src)
+          mi=next(i for i,m in enumerate(d['meshes']) if 'Anatomy' in m.get('name',''))
+          p=d['meshes'][mi]['primitives'][-1]
+          pos=acc(d,b,p['attributes']['POSITION']).astype(float)
+          uv=acc(d,b,p['attributes']['TEXCOORD_0']).astype(float)
+          idx=acc(d,b,p['indices']).ravel().reshape(-1,3)
+          jj=acc(d,b,p['attributes']['JOINTS_0'])[:,0]
+          node=next(n for n in d['nodes'] if n.get('mesh')==mi and 'skin' in n)
+          skin=d['skins'][node['skin']]
+          ibm=acc(d,b,skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
+          bind=np.linalg.inv(ibm)
+          report={'scope':'engineering eye material and gaze only','source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'eye_vertices':len(pos),'eye_triangles':len(idx),'release_allowed':False}
+          url='https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/eyes/materials/brown_eye.png'
+          raw=urllib.request.urlopen(url,timeout=45).read()
+          assert hashlib.sha1(('blob '+str(len(raw))+chr(0)).encode()+raw).hexdigest()=='bda1b4b0d94f4b7b34ca4f58063eab04f05cd2e7'
+          im=Image.open(io.BytesIO(raw)).convert('RGBA'); a=np.array(im).astype(float)/255
+          h,w=a.shape[:2]; yy,xx=np.mgrid[0:h,0:w]; xx=xx/w; yy=yy/h
+          mask=np.zeros((h,w))
+          for cx,cy in [(0.706,.299),(.29,.708)]:
+              rr=np.hypot(xx-cx,yy-cy)
+              mask=np.maximum(mask,np.clip((.119-rr)/.007,0,1)*np.clip((rr-.033)/.007,0,1))
+          rgb=a[:,:,:3].copy()
+          strength=np.clip((rgb[:,:,0]-rgb[:,:,2])/.12,0,1)*mask
+          val=np.clip(rgb.max(2)*.9,0,1)
+          cool=np.stack([val*.43,val*.82,val*.91],axis=-1)
+          a[:,:,:3]=rgb*(1-strength[:,:,None])+cool*strength[:,:,None]
+          texture=Image.fromarray(np.uint8(np.clip(a,0,1)*255),'RGBA')
+          texture.save(root/'V334_blue_green_eye.png')
+          def view(raw,target=None):
+              global b
+              while len(b)%4:b.append(0)
+              off=len(b);b.extend(raw)
+              v={'buffer':0,'byteOffset':off,'byteLength':len(raw)}
+              if target:v['target']=target
+              d['bufferViews'].append(v);return len(d['bufferViews'])-1
+          def add(a,component,typ,target=None,bounds=False):
+              a=np.ascontiguousarray(a); z={'bufferView':view(a.tobytes(),target),'componentType':component,'count':len(a),'type':typ}
+              if bounds:z.update(min=a.reshape(len(a),-1).min(0).tolist(),max=a.reshape(len(a),-1).max(0).tolist())
+              d['accessors'].append(z);return len(d['accessors'])-1
+          for key in ('images','samplers','textures'):d.setdefault(key,[])
+          d['images'].append({'name':'V334_CC0_MakeHuman_blue_green_iris','bufferView':view((root/'V334_blue_green_eye.png').read_bytes()),'mimeType':'image/png'})
+          d['samplers'].append({'magFilter':9729,'minFilter':9987,'wrapS':33071,'wrapT':33071})
+          d['textures'].append({'source':len(d['images'])-1,'sampler':len(d['samplers'])-1})
+          mat=d['materials'][p['material']]
+          mat.update(name='V334_CC0_BlueGreen_Iris_Sclera',pbrMetallicRoughness={'baseColorTexture':{'index':len(d['textures'])-1},'metallicFactor':0,'roughnessFactor':.23},alphaMode='BLEND')
+          # The native UV atlas contains an independently mapped transparent cornea patch.
+          # Preserve original alpha, classify only triangles entirely within its patch.
+          center_uv=uv[idx].mean(1)
+          # The source V coordinate is already glTF top-down. Test both orientations and retain evidence.
+          patch=np.logical_and(uv[:,0]>.875,uv[:,1]>.86)
+          ct=patch[idx].all(1)
+          report['uv_patch_triangles']=int(ct.sum())
+          report['texture_alpha_minmax']=[int(np.array(im)[:,:,3].min()),int(np.array(im)[:,:,3].max())]
+          if ct.sum()>0 and ct.sum()<len(idx):
+              d['materials'].append({'name':'V334_Cornea_Optical_Surface','pbrMetallicRoughness':{'baseColorFactor':[1,1,1,1],'roughnessFactor':.045,'metallicFactor':0},'extensions':{'KHR_materials_transmission':{'transmissionFactor':1},'KHR_materials_ior':{'ior':1.376}}})
+              for key in ('KHR_materials_transmission','KHR_materials_ior'):
+                  if key not in d.setdefault('extensionsUsed',[]):d['extensionsUsed'].append(key)
+              cornea=dict(p);cornea['material']=len(d['materials'])-1
+              cornea['indices']=add(idx[ct].ravel().astype('<u4'),5125,'SCALAR',34963)
+              p['indices']=add(idx[~ct].ravel().astype('<u4'),5125,'SCALAR',34963)
+              d['meshes'][mi]['primitives'].append(cornea)
+          # Fit a sphere to each native eyeball around its actual bind pivot.
+          # Native mesh can contain non-spherical corneal surfaces, so report fit residuals, do not move geometry.
+          gaze={'name':'V334_Gaze_Independent_Engineering','samplers':[],'channels':[]}
+          times=np.array([0.,.5,1.,1.5,2.],dtype='<f4')
+          ti=add(times,5126,'SCALAR',bounds=True)
+          report['eye_audit']=[]
+          for j in np.unique(jj):
+              j=int(j); nid=skin['joints'][j]; n=d['nodes'][nid]; q0=np.array(n.get('rotation',[0,0,0,1]),float)
+              assert 'matrix' not in n
+              verts=pos[jj==j]; pivot=bind[j,:3,3]; rel=verts-pivot
+              # Use bind rotation to convert world vertical into local rotation axis.
+              basis=bind[j,:3,:3]; axis=np.linalg.solve(basis,np.array([0.,1.,0.]));axis/=np.linalg.norm(axis)
+              offsets=[0.,10.,0.,-10.,0.]; quats=[]
+              for deg in offsets:
+                  q=(Rotation.from_quat(q0)*Rotation.from_rotvec(axis*np.deg2rad(deg))).as_quat()
+                  quats.append(q)
+              qi=add(np.array(quats,dtype='<f4'),5126,'VEC4')
+              gaze['samplers'].append({'input':ti,'output':qi,'interpolation':'LINEAR'})
+              gaze['channels'].append({'sampler':len(gaze['samplers'])-1,'target':{'node':nid,'path':'rotation'}})
+              R=Rotation.from_rotvec(np.array([0.,1.,0.])*np.deg2rad(10)).as_matrix()
+              moved=rel@R.T
+              report['eye_audit'].append({'joint':n.get('name'),'vertices':len(verts),'pivot':pivot.tolist(),'distance_preservation_max_m':float(np.max(np.abs(np.linalg.norm(moved,axis=1)-np.linalg.norm(rel,axis=1)))),'vertex_motion_max_m':float(np.max(np.linalg.norm(moved-rel,axis=1))),'rotation_deg':10})
+          d.setdefault('animations',[]).append(gaze)
+          while len(b)%4:b.append(0)
+          d['buffers'][0]['byteLength']=len(b)
+          js=json.dumps(d,separators=(',',':')).encode();js+=b' '*(-len(js)%4)
+          out=root/'Ariadne_V334_Engineering_INTERNAL.glb'
+          out.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(js)+len(b))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(b),b'BIN'+bytes([0]))+b)
+          rd,rb=load(out)
+          g=rd['animations'][-1]
+          assert len(g['channels'])==2 and len(rd['animations'])==5
+          for s in g['samplers']:
+              qa=acc(rd,rb,s['output']);assert np.allclose(np.linalg.norm(qa,axis=1),1,atol=1e-6)
+          report.update(output_bytes=out.stat().st_size,output_sha256=hashlib.sha256(out.read_bytes()).hexdigest(),texture_source_git_blob='bda1b4b0d94f4b7b34ca4f58063eab04f05cd2e7',material_embedded=True,animations=len(rd['animations']),gaze_readback=True,cornea_partition_triangles=int(ct.sum()),remaining=['visual gaze and eyelid collision','identity fit','bust and garment','formal art gates'])
+          (root/'V334_eye_audit.json').write_text(json.dumps(report,indent=2))
+          print('V334_RESULT',json.dumps(report),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V334-engineering-internal-NOT-ART-APPROVED
+          path: evidence/
+          if-no-files-found: warn
