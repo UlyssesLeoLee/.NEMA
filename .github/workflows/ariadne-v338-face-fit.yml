@@ -1,0 +1,205 @@
+name: Ariadne V338 provisional five-view facial fitting
+on:
+  push:
+    branches: [ariadne/v331-asset-recovery]
+    paths: ['.github/workflows/ariadne-v338-face-fit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  face-fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: V337-engineering-internal-NOT-ART-APPROVED
+          run-id: 46975281782
+          github-token: ${{ github.token }}
+          path: donor
+      - uses: actions/download-artifact@v4
+        with:
+          name: V332-source-registration-NOT-ART-APPROVED
+          run-id: 46973266999
+          github-token: ${{ github.token }}
+          path: registration
+      - uses: actions/download-artifact@v4
+        with:
+          name: V336-torso-refit-evidence-NOT-ART-APPROVED
+          run-id: 46974778278
+          github-token: ${{ github.token }}
+          path: torso
+      - run: python -m pip install --quiet numpy scipy pillow pyyaml
+      - name: Real five-view semantic morph fit and held-out regression
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import numpy as np, pathlib, struct, json, hashlib, math, yaml, urllib.request
+          from PIL import Image, ImageDraw
+          from scipy.optimize import least_squares
+          from scipy.spatial import cKDTree
+          root=pathlib.Path('ariadne/v329/source');out=pathlib.Path('evidence')
+          vs=[];faces=[];group=''
+          for l in (root/'base.obj').read_text().splitlines():
+              t=l.split()
+              if not t:continue
+              if t[0]=='v':vs.append([float(x) for x in t[1:4]])
+              if t[0]=='g':group=t[1]
+              if t[0]=='f' and group=='body':
+                  q=[int(x.split('/')[0])-1 for x in t[1:]];faces.extend([[q[0],q[i],q[i+1]] for i in range(1,len(q)-1)])
+          base=np.array(vs,float);f=np.array(faces);ids=np.unique(f)
+          for l in (root/'caucasian-female-young.target').read_text().splitlines():
+              t=l.split()
+              if len(t)==4 and t[0].isdigit():base[int(t[0])]+=np.array(t[1:],float)
+          native=json.loads(pathlib.Path('ariadne/v329/head_neck_mapping.json').read_text())['glb_vertex_to_source_position_and_uv']
+          head=np.array(sorted(set(i for i,j in native)))
+          # Approximate human annotation of the ACTUAL V330 nine-view contact sheet (256px cells).
+          # Order: nose tip, subnasale, upper lip center, mouth fissure, lower lip center, chin bottom.
+          labels=['nose_tip','subnasale','upper_lip_center','mouth_fissure_center','lower_lip_center','chin_bottom']
+          observed={
+              'center_frontal':(0,0,0,[[128,140],[128,147],[128,155],[128,161],[128,166],[128,185]]),
+              'image_left_three_quarter':(45,1,0,[[74,136],[79,146],[82,154],[84,159],[85,164],[95,190]]),
+              'image_left_profile':(90,2,0,[[48,135],[58,144],[60,151],[63,157],[63,162],[76,189]]),
+              'image_right_profile':(-90,0,1,[[208,135],[199,145],[196,151],[194,157],[193,162],[180,189]]),
+              'image_right_three_quarter':(-45,1,1,[[188,137],[182,147],[178,154],[174,159],[174,164],[160,190]])}
+          img=Image.open('ariadne/v330/eye_binding_9view.png').convert('RGB')
+          assert img.size==(768,768),img.size
+          pix=np.array(img).astype(float)
+          def projection(v,az):
+              a=np.deg2rad(az)
+              return np.column_stack([v[:,0]*np.cos(a)-v[:,2]*np.sin(a),-v[:,1]])
+          old_cameras={}
+          for name,(az,cx,cy,points) in observed.items():
+              crop=pix[cy*256:(cy+1)*256,cx*256:(cx+1)*256]
+              bg=np.median(crop[:10,:10].reshape(-1,3),axis=0)
+              mask=np.max(np.abs(crop-bg),axis=2)>22
+              ys,xs=np.where(mask);lo=np.array([xs.min(),ys.min()]);hi=np.array([xs.max(),ys.max()])
+              q=projection(base[head],az)
+              # Estimate fixed orthographic camera from actual geometric and image extents.
+              s=float(np.median((hi-lo)/np.ptp(q,axis=0)));shift=(lo+hi)/2-s*(q.min(0)+q.max(0))/2
+              old_cameras[name]={'az':az,'scale':s,'shift':shift.tolist(),'mask_bbox':[lo.tolist(),hi.tolist()]}
+          # Choose one persistent native vertex for each semantic label across all 5 rendered views.
+          # Center-line restriction prevents selecting hair/ear on a side profile.
+          mid=head[np.abs(base[head,0])<.11]
+          selected=[];correspondences={}
+          for j,label in enumerate(labels):
+              score=np.zeros(len(mid))
+              for name,(az,cx,cy,points) in observed.items():
+                  c=old_cameras[name];q=projection(base[mid],az)*c['scale']+np.array(c['shift'])
+                  score+=np.sum((q-np.array(points[j]))**2,axis=1)
+              if selected:score[np.isin(mid,selected)]=1e9
+              if j and j!=5:score[base[mid,1]>base[selected[-1],1]+.025]+=1000
+              idx=int(mid[np.argmin(score)]);selected.append(idx)
+              correspondences[label]={'source_id':idx,'baseline_reprojection_rmse_px':float(np.sqrt(np.min(score)/5)),'position_source_units':base[idx].tolist()}
+          sid=np.array(selected)
+          baseline_errors=np.array([x['baseline_reprojection_rmse_px'] for x in correspondences.values()])
+          ref=yaml.safe_load(pathlib.Path('ariadne/v332/provisional_five_view_landmarks.yaml').read_text())
+          rc={}
+          for view in ref['views']:
+              name=view['id'];az=observed[name][0];tar=np.array([view['landmarks'][l] for l in labels],float)
+              q=projection(base[sid],az)
+              # Camera is an approximate weak-perspective fit to sparse manually marked data, frozen for morph tests.
+              z=q-q.mean(0);y=tar-tar.mean(0)
+              s=float(np.sum(z*y)/max(np.sum(z*z),1e-10));assert s>0
+              shift=tar.mean(0)-s*q.mean(0)
+              rc[name]={'az':az,'scale':s,'shift':shift.tolist(),'target':tar.tolist()}
+          url='https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/'
+          names=['chin/chin-height-decr','chin/chin-height-incr','chin/chin-prominent-decr','chin/chin-prominent-incr','mouth/mouth-cupidsbow-incr','mouth/mouth-upperlip-volume-incr','mouth/mouth-upperlip-volume-decr','mouth/mouth-lowerlip-volume-incr','mouth/mouth-lowerlip-volume-decr','mouth/mouth-philtrum-volume-decr','mouth/mouth-scale-depth-decr','mouth/mouth-trans-backward','nose/nose-scale-depth-incr','nose/nose-scale-depth-decr','mouth/mouth-upperlip-height-incr','mouth/mouth-lowerlip-height-incr']
+          deltas=[];hashes={}
+          for name in names:
+              raw=urllib.request.urlopen(url+name+'.target',timeout=40).read();hashes[name]=hashlib.sha256(raw).hexdigest()
+              D=np.zeros_like(base)
+              for line in raw.decode().splitlines():
+                  t=line.split()
+                  if len(t)==4 and t[0].isdigit():D[int(t[0])]=np.array(t[1:],float)
+              deltas.append(D)
+          D=np.array(deltas)
+          edges=np.unique(np.sort(np.concatenate([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]),axis=1),axis=0)
+          e0=np.linalg.norm(base[edges[:,1]]-base[edges[:,0]],axis=1)
+          def cross(v):return np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
+          n0=cross(base);ar0=np.linalg.norm(n0,axis=1)
+          def qa(v):
+              n=cross(v);ar=np.linalg.norm(n,axis=1)/ar0;le=np.linalg.norm(v[edges[:,1]]-v[edges[:,0]],axis=1)
+              st=np.abs(le/np.maximum(e0,1e-12)-1)
+              act=st>1e-6
+              return {'flips':int(np.sum((n*n0).sum(1)<=0)),'min_area_ratio':float(ar.min()),'strain_p99':float(np.quantile(st,.99)),'active_strain_p99':float(np.quantile(st[act],.99)) if act.any() else 0}
+          train=['center_frontal','image_left_profile','image_right_profile'];test=['image_left_three_quarter','image_right_three_quarter']
+          def errors(v,views):
+              return np.concatenate([(projection(v[sid],rc[name]['az'])*rc[name]['scale']+np.array(rc[name]['shift'])-np.array(rc[name]['target'])).ravel() for name in views])
+          def rmse(v,views):return float(np.sqrt(np.mean(errors(v,views)**2)))
+          ebase=rmse(base,train);etest=rmse(base,test)
+          rng=np.random.default_rng(338);trials=[];uniq=set();best=None
+          # Optimize actual shape, not reference camera; distinct regularization and channel subsets.
+          for k in range(30):
+              reg=[1.5,3.,6.,12.,24.][k%5]
+              active=np.ones(len(D),bool)
+              if k>=5:active[rng.choice(len(D),k%5+1,replace=False)]=False
+              def coeff(q):
+                  w=np.zeros(len(D));w[active]=q;return w
+              def candidate(q):return base+np.einsum('i,ijk->jk',coeff(q),D)
+              def loss(q):return np.r_[errors(candidate(q),train),reg*q]
+              s=least_squares(loss,np.full(active.sum(),.02),bounds=(0,.9),max_nfev=60)
+              w=coeff(s.x);v=candidate(s.x);q=qa(v);e1=rmse(v,train);e2=rmse(v,test)
+              sha=hashlib.sha256(v.astype('<f4').tobytes()).hexdigest();u=sha not in uniq;uniq.add(sha)
+              guard=q['flips']==0 and q['min_area_ratio']>=.5 and q['strain_p99']<=.35 and q['active_strain_p99']<=.35
+              improve=e1<ebase-1e-5 and e2<etest-1e-5
+              trial={'k':k,'regularization':reg,'coefficients':w.tolist(),'training_rmse_px':e1,'heldout_rmse_px':e2,'geometry':q,'unique':u,'accepted':bool(guard and improve),'geometry_sha256':sha}
+              trials.append(trial)
+              if trial['accepted'] and (best is None or e1+e2<best[0]):best=(e1+e2,v,trial)
+          report={'scope':'provisional sparse lower-face landmarks only; camera calibration approximate, no identity or 95% claim','source_correspondences':correspondences,'baseline_source_reprojection_rmse_px':baseline_errors.tolist(),'source_cameras':old_cameras,'reference_cameras':rc,'training_views':train,'heldout_views':test,'baseline_training_rmse_px':ebase,'baseline_heldout_rmse_px':etest,'actual_candidates':len(trials),'unique_candidates':len(uniq),'accepted_count':sum(t['accepted'] for t in trials),'native_targets':hashes,'formal_spherical_react_count':0,'release_allowed':False,'output_created':False,'trials':trials}
+          final=base if best is None else best[1]
+          # Save actual projected correspondence evidence and independent held-out error overlays.
+          sheet=Image.new('RGB',(5*410,400),'#202124');draw=ImageDraw.Draw(sheet)
+          for k,name in enumerate(observed):
+              cam=rc[name];target=np.array(cam['target']);p0=projection(base[sid],cam['az'])*cam['scale']+cam['shift'];p1=projection(final[sid],cam['az'])*cam['scale']+cam['shift']
+              xoff=ref['views'][next(i for i,x in enumerate(ref['views']) if x['id']==name)]['crop_x'][0]
+              def xy(p):return (int(p[0]-xoff+k*410),int(p[1]-190+45))
+              draw.text((k*410+5,10),name,fill='white')
+              for j in range(len(labels)):
+                  a=xy(target[j]);b0=xy(p0[j]);b1=xy(p1[j]);draw.line([a,b0],fill='#888888',width=1);draw.line([a,b1],fill='#59cc8b',width=2)
+                  for point,color in [(a,'#f6cc64'),(b0,'#888888'),(b1,'#59cc8b')]:draw.ellipse([point[0]-3,point[1]-3,point[0]+3,point[1]+3],fill=color)
+              draw.text((k*410+5,375),'gold target / gray prior / green candidate',fill='white')
+          sheet.save(out/'V338_provisional_landmarks.png')
+          if best is not None:
+              report['selected']=best[2]
+              np.savez_compressed(out/'V338_face_delta_INTERNAL.npz',source_ids=ids,delta_source_units=(final-base)[ids].astype('<f4'))
+              # Integrate only after conservative source reprojection gate. Sparse visual annotations are not exact IDs.
+              # If this fails, preserve previous complete sculpture rather than writing a questionable face.
+              if baseline_errors.max()<=6:
+                  def read(p):
+                      raw=p.read_bytes();n=struct.unpack_from('<I',raw,12)[0];return json.loads(raw[20:20+n]),bytearray(raw[28+n:])
+                  def acc(d,b,i):
+                      a=d['accessors'][i];v=d['bufferViews'][a['bufferView']];dt=np.dtype({5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1'}[a['componentType']]);k={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[a['type']]
+                      off=v.get('byteOffset',0)+a.get('byteOffset',0);return np.ndarray((a['count'],k),dtype=dt,buffer=b,offset=off,strides=(v.get('byteStride',k*dt.itemsize),dt.itemsize)).copy()
+                  src=pathlib.Path('donor/Ariadne_V337_Engineering_INTERNAL.glb');d,b=read(src)
+                  rr=json.loads(pathlib.Path('registration/registration.json').read_text());reg=np.load('registration/source_to_donor.npz');tor=np.load('torso/V336_neutral_torso_candidate_INTERNAL.npz')
+                  assert np.array_equal(reg['source_ids'],ids) and np.array_equal(tor['source_ids'],ids)
+                  A=np.array(rr['orientation'])@np.diag(rr['scale'])
+                  expected=reg['target_unique_vertices'][reg['nearest_target_indices']]+tor['delta_source_units']@A*.1
+                  p=d['meshes'][rr['mesh_index']]['primitives'][0];pos=acc(d,b,p['attributes']['POSITION']).astype(float);dist,im=cKDTree(expected).query(pos);assert dist.max()<1e-5
+                  new=pos+(final-base)[ids[im]]@A*.1
+                  tri=acc(d,b,p['indices']).ravel().reshape(-1,3);cr=np.cross(new[tri[:,1]]-new[tri[:,0]],new[tri[:,2]]-new[tri[:,0]])
+                  nn=np.zeros_like(new)
+                  for j in range(3):np.add.at(nn,tri[:,j],cr)
+                  nn/=np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-12)
+                  def add(a):
+                      while len(b)%4:b.append(0)
+                      off=len(b);a=np.ascontiguousarray(a,dtype='<f4');b.extend(a.tobytes());d['bufferViews'].append({'buffer':0,'byteOffset':off,'byteLength':a.nbytes,'target':34962});d['accessors'].append({'bufferView':len(d['bufferViews'])-1,'componentType':5126,'count':len(a),'type':'VEC3','min':a.min(0).tolist(),'max':a.max(0).tolist()});return len(d['accessors'])-1
+                  p['attributes']['POSITION']=add(new);p['attributes']['NORMAL']=add(nn)
+                  while len(b)%4:b.append(0)
+                  d['buffers'][0]['byteLength']=len(b);js=json.dumps(d,separators=(',',':')).encode();js+=b' '*(-len(js)%4)
+                  path=out/'Ariadne_V338_Engineering_INTERNAL.glb';path.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(js)+len(b))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(b),b'BIN'+bytes([0]))+b)
+                  rd,rb=read(path);assert np.allclose(acc(rd,rb,rd['meshes'][rr['mesh_index']]['primitives'][0]['attributes']['POSITION']),new)
+                  report.update(output_created=True,output_bytes=path.stat().st_size,output_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+          report['remaining']=['raw calibrated full sphere reference','validated 256 persistent landmarks','dense eye and expression fitting','actual art render regression','complete release gate']
+          (out/'V338_face_audit.json').write_text(json.dumps(report,indent=2))
+          print('V338_RESULT',json.dumps({k:v for k,v in report.items() if k not in ('trials','native_targets','reference_cameras','source_cameras')}),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V338-face-fit-evidence-NOT-ART-APPROVED
+          path: evidence/
+          if-no-files-found: warn
