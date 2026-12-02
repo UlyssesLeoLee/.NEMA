@@ -1,0 +1,94 @@
+schema_version: 1
+status: PROVISIONAL_MANUAL_VISUAL_REFERENCE_NOT_APPROVED
+source:
+  library_name: Regal Five-View Portrait of a Laurel Princess.png
+  source_file_id: file_00000000a8908212b81074176e28caa6
+  display_frame_px: [2048, 683]
+  coordinate_convention: global_display_pixels_x_right_y_down
+  method: manually estimated from directly inspected image; not automated landmark inference
+  approximate_uncertainty_px: 8
+  caveat: source bytes inaccessible to runner; image identity and camera parameters not formally verified
+  do_not_use_as_final_art_acceptance: true
+views:
+  - id: image_left_profile
+    crop_x: [0, 409]
+    yaw_label: profile_facing_image_left
+    approximate_yaw_magnitude_deg: 90
+    landmarks:
+      visible_iris_center: [85, 263]
+      nose_tip: [13, 326]
+      subnasale: [38, 347]
+      upper_lip_center: [61, 374]
+      mouth_fissure_center: [60, 382]
+      lower_lip_center: [61, 393]
+      chin_front: [52, 430]
+      chin_bottom: [83, 457]
+      visible_ear_tragus: [235, 306]
+  - id: image_left_three_quarter
+    crop_x: [410, 819]
+    yaw_label: oblique_facing_image_left
+    approximate_yaw_magnitude_deg: 45
+    landmarks:
+      image_left_iris_center: [472, 259]
+      image_right_iris_center: [566, 251]
+      nose_tip: [480, 321]
+      subnasale: [498, 338]
+      upper_lip_center: [512, 363]
+      mouth_fissure_center: [514, 377]
+      lower_lip_center: [514, 388]
+      chin_bottom: [543, 454]
+      visible_ear_tragus: [696, 312]
+  - id: center_frontal
+    crop_x: [820, 1228]
+    yaw_label: frontal
+    approximate_yaw_magnitude_deg: 0
+    landmarks:
+      image_left_iris_center: [967, 256]
+      image_right_iris_center: [1080, 255]
+      nose_tip: [1024, 320]
+      subnasale: [1025, 341]
+      upper_lip_center: [1026, 367]
+      mouth_fissure_center: [1026, 380]
+      lower_lip_center: [1027, 391]
+      chin_bottom: [1025, 459]
+      image_left_mouth_corner: [984, 378]
+      image_right_mouth_corner: [1068, 378]
+  - id: image_right_three_quarter
+    crop_x: [1229, 1638]
+    yaw_label: oblique_facing_image_right
+    approximate_yaw_magnitude_deg: 45
+    landmarks:
+      image_left_iris_center: [1491, 251]
+      image_right_iris_center: [1578, 258]
+      nose_tip: [1597, 322]
+      subnasale: [1576, 339]
+      upper_lip_center: [1545, 364]
+      mouth_fissure_center: [1546, 377]
+      lower_lip_center: [1547, 388]
+      chin_bottom: [1524, 454]
+      visible_ear_tragus: [1372, 310]
+  - id: image_right_profile
+    crop_x: [1639, 2048]
+    yaw_label: profile_facing_image_right
+    approximate_yaw_magnitude_deg: 90
+    landmarks:
+      visible_iris_center: [1965, 263]
+      nose_tip: [2035, 326]
+      subnasale: [2013, 347]
+      upper_lip_center: [2000, 374]
+      mouth_fissure_center: [2000, 382]
+      lower_lip_center: [1999, 392]
+      chin_front: [1994, 430]
+      chin_bottom: [1964, 457]
+      visible_ear_tragus: [1815, 307]
+secondary_reference:
+  library_name: Regal Ariadne in Golden Laurel Crown.png
+  source_file_id: file_00000000e39081f5b5680e68b5a911d8
+  status: visually_recovered_low_angle_portrait
+  camera_calibration: unknown
+next_gate:
+  require_original_pixels: true
+  require_validated_3d_landmark_correspondence: true
+  require_camera_fit_and_holdout: true
+  require_full_spherical_reference_coverage: true
+  formal_react_count_increment: 0
