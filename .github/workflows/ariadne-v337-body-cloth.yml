@@ -1,0 +1,194 @@
+name: Ariadne V337 full rigged body and cloth contact audit
+on:
+  push:
+    branches: [ariadne/v331-asset-recovery]
+    paths: ['.github/workflows/ariadne-v337-body-cloth.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: V334-engineering-internal-NOT-ART-APPROVED
+          run-id: 46974345363
+          github-token: ${{ github.token }}
+          path: donor
+      - uses: actions/download-artifact@v4
+        with:
+          name: V332-source-registration-NOT-ART-APPROVED
+          run-id: 46973266999
+          github-token: ${{ github.token }}
+          path: registration
+      - uses: actions/download-artifact@v4
+        with:
+          name: V336-torso-refit-evidence-NOT-ART-APPROVED
+          run-id: 46974778278
+          github-token: ${{ github.token }}
+          path: torso
+      - run: python -m pip install --quiet numpy scipy libigl
+      - name: Rebind actual torso and solve collision-aware garment constraints
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import numpy as np, pathlib, json, hashlib, struct, re, igl
+          from scipy.spatial import cKDTree
+          from scipy.spatial.transform import Rotation
+          from scipy.sparse import coo_matrix, diags, eye
+          from scipy.sparse.linalg import factorized
+          out=pathlib.Path('evidence')
+          def load(p):
+              raw=p.read_bytes(); n=struct.unpack_from('<I',raw,12)[0]
+              assert raw[:4]==b'glTF' and struct.unpack_from('<I',raw,8)[0]==len(raw)
+              return json.loads(raw[20:20+n]),bytearray(raw[28+n:])
+          def acc(d,b,i):
+              a=d['accessors'][i];v=d['bufferViews'][a['bufferView']]
+              dt=np.dtype({5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1'}[a['componentType']]);k={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[a['type']]
+              off=v.get('byteOffset',0)+a.get('byteOffset',0)
+              q=np.ndarray((a['count'],k),dtype=dt,buffer=b,offset=off,strides=(v.get('byteStride',k*dt.itemsize),dt.itemsize)).copy()
+              if a.get('normalized') and a['componentType']!=5126:q=q.astype(float)/np.iinfo(dt).max
+              return q
+          src=pathlib.Path('donor/Ariadne_V334_Engineering_INTERNAL.glb');d,b=load(src)
+          assert hashlib.sha256(src.read_bytes()).hexdigest()=='538ccca293a46dd390c14df05805007250cf3881ffcbcb3f750a19c94e5e4a8b'
+          rr=json.loads(pathlib.Path('registration/registration.json').read_text());tr=json.loads(pathlib.Path('torso/V336_torso_audit.json').read_text())
+          assert rr['registration_gate'] and tr['selected']['size_gate'] and tr['selected']['geometry_gate']
+          m=np.load('registration/source_to_donor.npz');t=np.load('torso/V336_neutral_torso_candidate_INTERNAL.npz')
+          assert np.array_equal(m['source_ids'],t['source_ids'])
+          A=np.array(rr['orientation'])@np.diag(rr['scale'])
+          delta=t['delta_source_units']@A*.1
+          inverse=np.empty(len(m['nearest_target_indices']),int);inverse[m['nearest_target_indices']]=np.arange(len(inverse))
+          tree=cKDTree(m['target_unique_vertices'])
+          mi=rr['mesh_index'];mesh=d['meshes'][mi];p=mesh['primitives'][0]
+          pos=acc(d,b,p['attributes']['POSITION']).astype(float);distance,index=tree.query(pos)
+          assert distance.max()<1e-5
+          vmap=inverse[index];changed=pos+delta[vmap]
+          triangles=acc(d,b,p['indices']).ravel().reshape(-1,3).astype(np.int64)
+          assert not p.get('targets')
+          def add(a,component,typ,target,bounds=False):
+              global b
+              a=np.ascontiguousarray(a)
+              while len(b)%4:b.append(0)
+              off=len(b);b.extend(a.tobytes())
+              d['bufferViews'].append({'buffer':0,'byteOffset':off,'byteLength':a.nbytes,'target':target})
+              z={'bufferView':len(d['bufferViews'])-1,'componentType':component,'count':len(a),'type':typ}
+              if bounds:z.update(min=a.min(0).tolist(),max=a.max(0).tolist())
+              d['accessors'].append(z);return len(d['accessors'])-1
+          def normals(v,f,group=None):
+              cross=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
+              nn=np.zeros_like(v)
+              if group is None:
+                  for j in range(3):np.add.at(nn,f[:,j],cross)
+              else:
+                  n=np.zeros((group.max()+1,3))
+                  for j in range(3):np.add.at(n,group[f[:,j]],cross)
+                  nn=n[group]
+              return nn/np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-12)
+          # Compute scene matrices from actual GLB default transforms.
+          nodes=d['nodes'];parents={}
+          for i,n in enumerate(nodes):
+              for child in n.get('children',[]):parents[child]=i
+          world={}
+          def mat(i):
+              if i in world:return world[i]
+              n=nodes[i]
+              if 'matrix' in n:q=np.array(n['matrix']).reshape(4,4).T
+              else:
+                  q=np.eye(4);q[:3,:3]=Rotation.from_quat(n.get('rotation',[0,0,0,1])).as_matrix()@np.diag(n.get('scale',[1,1,1]));q[:3,3]=n.get('translation',[0,0,0])
+              world[i]=mat(parents[i])@q if i in parents else q;return world[i]
+          bi=next(i for i,n in enumerate(nodes) if n.get('mesh')==mi and 'skin' in n)
+          skin=d['skins'][nodes[bi]['skin']]
+          ib=acc(d,b,skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
+          J=np.array([mat(j)@ib[k] for k,j in enumerate(skin['joints'])])
+          joint=acc(d,b,p['attributes']['JOINTS_0']).astype(int);weight=acc(d,b,p['attributes']['WEIGHTS_0']).astype(float)
+          assert np.max(np.abs(weight.sum(1)-1))<.002
+          def skinpos(v):
+              vh=np.c_[v,np.ones(len(v))];ans=np.zeros((len(v),3))
+              for k in range(joint.shape[1]):ans+=np.einsum('nij,nj->ni',J[joint[:,k]],vh)[:,:3]*weight[:,k,None]
+              return ans
+          old=skinpos(pos);new=skinpos(changed)
+          # Weld UV splits by native source IDs to build body BVH.
+          uid,first,inv=np.unique(vmap,return_index=True,return_inverse=True)
+          ov=old[first];nv=new[first];ff=inv[triangles]
+          assert len(uid)==13380 and np.all(np.isfinite(nv))
+          assert np.min(np.linalg.norm(np.cross(nv[ff[:,1]]-nv[ff[:,0]],nv[ff[:,2]]-nv[ff[:,0]]),axis=1))>1e-12
+          # Preserve original body and eyes skin, write actual modified position and normal buffers.
+          p['attributes']['POSITION']=add(changed.astype('<f4'),5126,'VEC3',34962,True)
+          p['attributes']['NORMAL']=add(normals(changed,triangles,vmap).astype('<f4'),5126,'VEC3',34962)
+          def near(q,V):
+              S,I,C,N=igl.signed_distance(np.ascontiguousarray(q,float),np.ascontiguousarray(V,float),np.ascontiguousarray(ff,np.int64),igl.SIGNED_DISTANCE_TYPE_PSEUDONORMAL)
+              return np.asarray(S),np.asarray(I,dtype=int),np.asarray(C),np.asarray(N)
+          # Signed-distance direction is checked at a remote point, no assertion of watertightness.
+          test=nv.max(0)+np.ones(3)
+          assert near(test[None,:],nv)[0][0]>0
+          def summary(s):
+              return {'vertices':len(s),'negative_count':int((s<-.001).sum()),'below_clearance_count':int((s<.002).sum()),'min_signed_distance_m':float(s.min()),'p05_signed_distance_m':float(np.quantile(s,.05))}
+          def bary(c,a,b,c2):
+              v0=b-a;v1=c2-a;v2=c-a
+              aa=(v0*v0).sum(1);ab=(v0*v1).sum(1);bb=(v1*v1).sum(1);ad=(v2*v0).sum(1);bd=(v2*v1).sum(1)
+              den=np.maximum(aa*bb-ab*ab,1e-20);u=(bb*ad-ab*bd)/den;v=(aa*bd-ab*ad)/den
+              return np.c_[1-u-v,u,v]
+          reports=[]
+          for ni,n in enumerate(nodes):
+              if 'mesh' not in n or 'skin' in n:continue
+              gm=d['meshes'][n['mesh']];name=gm.get('name','')
+              if not re.search(r'V153_.*(Chiton|Himation|Hip_Sculptural|Waist_Band|Hem_Edge)',name):continue
+              W=mat(ni);IW=np.linalg.inv(W)
+              for gi,g in enumerate(gm['primitives']):
+                  lp=acc(d,b,g['attributes']['POSITION']).astype(float)
+                  gface=acc(d,b,g['indices']).ravel().reshape(-1,3).astype(int)
+                  gp=(np.c_[lp,np.ones(len(lp))]@W.T)[:,:3]
+                  # Weld nearly identical UV seams before solving edge constraints.
+                  _,fi,gi_map=np.unique(np.round(gp,7),axis=0,return_index=True,return_inverse=True)
+                  gv=gp[fi];gf=gi_map[gface];gf=gf[(gf[:,0]!=gf[:,1])&(gf[:,0]!=gf[:,2])&(gf[:,1]!=gf[:,2])]
+                  if not len(gf):continue
+                  ss,ii,cp,nn=near(gv,ov)
+                  bf=ff[ii];bar=bary(cp,ov[bf[:,0]],ov[bf[:,1]],ov[bf[:,2]])
+                  # Transfer the actual body displacement at closest old surface.
+                  dd=(bar[:,:,None]*(nv-ov)[bf]).sum(1)
+                  fall=np.exp(-np.maximum(np.abs(ss)-.025,0)/.08)
+                  target=gv+dd*fall[:,None];q=target.copy()
+                  before=summary(near(gv,nv)[0])
+                  ed=np.unique(np.sort(np.concatenate([gf[:,[0,1]],gf[:,[1,2]],gf[:,[2,0]]]),axis=1),axis=0)
+                  e0=np.linalg.norm(gv[ed[:,1]]-gv[ed[:,0]],axis=1)
+                  e0=np.maximum(e0,1e-8);N=len(gv);aa=np.r_[ed[:,0],ed[:,1]];bb=np.r_[ed[:,1],ed[:,0]]
+                  adj=coo_matrix((np.ones(len(aa)),(aa,bb)),shape=(N,N)).tocsr()
+                  deg=np.asarray(adj.sum(1)).ravel()
+                  # Static position-based cloth constraints: edge preservation, smooth displacement,
+                  # and contact projection. Not a fully dynamic textile or self-collision solve.
+                  relax=factorized((eye(N)+.12*(diags(deg)-adj)).tocsc())
+                  for k in range(12):
+                      off=q-target;q=target+np.column_stack([relax(off[:,j]) for j in range(3)])
+                      step=q[ed[:,1]]-q[ed[:,0]];le=np.linalg.norm(step,axis=1);corr=.18*(le-e0)[:,None]*step/np.maximum(le[:,None],1e-8)
+                      shift=np.zeros_like(q);np.add.at(shift,ed[:,0],corr);np.add.at(shift,ed[:,1],-corr);q+=shift/np.maximum(deg[:,None],1)
+                      s,ix,cl,nor=near(q,nv);mask=s<.002
+                      if mask.any():q[mask]+=nor[mask]*(.002-s[mask,None])
+                  after=summary(near(q,nv)[0])
+                  stretch=np.abs(np.linalg.norm(q[ed[:,1]]-q[ed[:,0]],axis=1)/e0-1)
+                  # Reject destructive transfer. Use the original garment if signed contact is not improved.
+                  accepted=after['negative_count']<=before['negative_count'] and np.quantile(stretch,.95)<.40
+                  reports.append({'mesh':name,'before':before,'after':after,'edge_strain_p95':float(np.quantile(stretch,.95)),'accepted_static_fit':bool(accepted)})
+                  if accepted:
+                      nw=q[gi_map];local=(np.c_[nw,np.ones(len(nw))]@IW.T)[:,:3]
+                      g['attributes']['POSITION']=add(local.astype('<f4'),5126,'VEC3',34962,True)
+                      g['attributes']['NORMAL']=add(normals(local,gface).astype('<f4'),5126,'VEC3',34962)
+          while len(b)%4:b.append(0)
+          d['buffers'][0]['byteLength']=len(b);js=json.dumps(d,separators=(',',':')).encode();js+=b' '*(-len(js)%4)
+          model=out/'Ariadne_V337_Engineering_INTERNAL.glb'
+          model.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(js)+len(b))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(b),b'BIN'+bytes([0]))+b)
+          rd,rb=load(model);rp=rd['meshes'][mi]['primitives'][0]
+          assert np.allclose(acc(rd,rb,rp['attributes']['POSITION']),changed,atol=1e-7)
+          report={'scope':'actual full body GLB integration and static cloth constraint solve; not full cloth physics or art acceptance','output_bytes':model.stat().st_size,'output_sha256':hashlib.sha256(model.read_bytes()).hexdigest(),'source_torso_geometry_sha256':tr['selected']['geometry_sha256'],'body_vertices':len(pos),'unique_native_body_vertices':len(uid),'max_body_displacement_mm':float(np.max(np.linalg.norm(changed-pos,axis=1))*1000),'body_geometry_readback':True,'preserved_skins':len(rd['skins']),'preserved_animations':len(rd['animations']),'cloth_groups':reports,'all_static_cloth_groups_clear':bool(reports and all(x['accepted_static_fit'] and x['after']['negative_count']==0 for x in reports)),'remaining':['cloth self-collision and dynamic stress','complete body garment triangle intersection audit','art curve and identity','spherical formal ReAct'],'release_allowed':False}
+          (out/'V337_integration_audit.json').write_text(json.dumps(report,indent=2))
+          print('V337_RESULT',json.dumps(report),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V337-engineering-internal-NOT-ART-APPROVED
+          path: evidence/
+          if-no-files-found: warn
