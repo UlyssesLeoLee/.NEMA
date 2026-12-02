@@ -1,0 +1,68 @@
+name: Ariadne V331 asset recovery and provenance audit
+on:
+  push:
+    branches: [ariadne/v331-asset-recovery]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recover V153 full sculpture donor
+        uses: actions/download-artifact@v4
+        with:
+          name: Ariadne-V153-Fast-Verified-GLB-16views-6face-NOT-APPROVED
+          run-id: 45536093389
+          github-token: ${{ github.token }}
+          path: recovered/V153
+      - name: Recover V286 anatomical foundation
+        uses: actions/download-artifact@v4
+        with:
+          name: ariadne-v286-anatomical-foundation
+          run-id: 46772562499
+          github-token: ${{ github.token }}
+          path: recovered/V286
+      - name: Recover V330 diagnostic
+        uses: actions/download-artifact@v4
+        with:
+          name: V329-source-integrity
+          run-id: 46969912459
+          github-token: ${{ github.token }}
+          path: recovered/V330
+      - name: Audit actual files and GLB structure
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import pathlib, struct, json, hashlib
+          root=pathlib.Path('recovered')
+          def inspect(p):
+              b=p.read_bytes()
+              row={'path':str(p),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+              if p.suffix.lower()=='.glb':
+                  magic,ver,n=struct.unpack_from('<4sII',b)
+                  assert magic==b'glTF' and ver==2 and n==len(b),p
+                  size,typ=struct.unpack_from('<I4s',b,12)
+                  assert typ==b'JSON',p
+                  d=json.loads(b[20:20+size])
+                  row.update(meshes=len(d.get('meshes',[])),nodes=len(d.get('nodes',[])),skins=len(d.get('skins',[])),animations=len(d.get('animations',[])),materials=len(d.get('materials',[])),images=len(d.get('images',[])),mesh_names=[m.get('name','') for m in d.get('meshes',[])][:100])
+              return row
+          groups={}
+          for name in ['V153','V286','V330']:
+              files=[inspect(p) for p in sorted((root/name).rglob('*')) if p.is_file()]
+              groups[name]={'files':files,'glb_count':sum(p['path'].lower().endswith('.glb') for p in files)}
+              assert groups[name]['glb_count']>0,name
+          report={'scope':'historical donor recovery only; not V324, not approved 2D reference, not identity or art acceptance','groups':groups,'v330_pinned_repo_glb':inspect(pathlib.Path('ariadne/v330/head_eye_binding_diagnostic.glb')),'unresolved':['V324 original raw bytes','independent approved 2D reference and calibration','identity fit','dynamic gaze','cloth and bust','full statue integration','formal ReAct and art gate'],'release_allowed':False}
+          pathlib.Path('evidence/recovery.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - name: Upload recovery audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V331-recovered-donor-audit-NOT-ART-APPROVED
+          path: evidence/
+          if-no-files-found: warn
