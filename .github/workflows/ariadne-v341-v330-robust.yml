@@ -1,0 +1,199 @@
+name: Ariadne V341 exact V330 robust face refinement
+on:
+  push:
+    branches: [ariadne/v331-asset-recovery]
+    paths: ['.github/workflows/ariadne-v341-v330-robust.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  refine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Ariadne-V340-Combined-GLB
+          run-id: 46991710695
+          github-token: ${{ github.token }}
+          path: carrier
+      - uses: actions/download-artifact@v4
+        with:
+          name: V332-source-registration-NOT-ART-APPROVED
+          run-id: 46973266999
+          github-token: ${{ github.token }}
+          path: registration
+      - uses: actions/download-artifact@v4
+        with:
+          name: V336-torso-refit-evidence-NOT-ART-APPROVED
+          run-id: 46974778278
+          github-token: ${{ github.token }}
+          path: torso
+      - uses: actions/download-artifact@v4
+        with:
+          name: V338-face-fit-evidence-NOT-ART-APPROVED
+          run-id: 46975855888
+          github-token: ${{ github.token }}
+          path: previous
+      - run: python -m pip install --quiet numpy scipy pyyaml
+      - name: Robust multiview morph fit on pinned V330 and guarded combined GLB
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import numpy as np, pathlib, struct, json, hashlib, urllib.request, yaml
+          from scipy.optimize import least_squares
+          from scipy.spatial import cKDTree
+          out=pathlib.Path('output')
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          def load(p):
+              raw=p.read_bytes();n=struct.unpack_from('<I',raw,12)[0]
+              assert raw[:4]==b'glTF' and raw[24+n:28+n]==b'BIN'+bytes([0]) and struct.unpack_from('<I',raw,8)[0]==len(raw)
+              return json.loads(raw[20:20+n]),bytearray(raw[28+n:])
+          def acc(d,b,i):
+              a=d['accessors'][i];v=d['bufferViews'][a['bufferView']]
+              dt=np.dtype({5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1',5122:'<i2',5120:'i1'}[a['componentType']]);k={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[a['type']]
+              off=v.get('byteOffset',0)+a.get('byteOffset',0)
+              return np.ndarray((a['count'],k),dtype=dt,buffer=b,offset=off,strides=(v.get('byteStride',k*dt.itemsize),dt.itemsize)).copy()
+          def add(d,b,a,typ='VEC3',bounds=False):
+              a=np.ascontiguousarray(a,dtype='<f4')
+              while len(b)%4:b.append(0)
+              off=len(b);b.extend(a.tobytes());d['bufferViews'].append({'buffer':0,'byteOffset':off,'byteLength':a.nbytes,'target':34962})
+              q={'bufferView':len(d['bufferViews'])-1,'componentType':5126,'count':len(a),'type':typ}
+              if bounds:q.update(min=a.min(0).tolist(),max=a.max(0).tolist())
+              d['accessors'].append(q);return len(d['accessors'])-1
+          def save(p,d,b):
+              while len(b)%4:b.append(0)
+              d['buffers'][0]['byteLength']=len(b);j=json.dumps(d,separators=(',',':')).encode();j+=b' '*(-len(j)%4)
+              p.write_bytes(struct.pack('<4sII',b'glTF',2,28+len(j)+len(b))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(b),b'BIN'+bytes([0]))+b)
+          def normals(v,f,groups):
+              c=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]);nn=np.zeros((groups.max()+1,3))
+              for j in range(3):np.add.at(nn,groups[f[:,j]],c)
+              n=nn[groups];return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
+          src=pathlib.Path('ariadne/v330/head_eye_binding_diagnostic.glb')
+          assert sha(src)=='fbdf56144c1f16e39af0ab05cdd3a6deb013d077009caad7848835b22aa9a7e8'
+          d,b=load(src)
+          hp=next(p for m in d['meshes'] for p in m['primitives'] if len(acc(d,b,p['indices']))==8712*3)
+          ep=next(p for m in d['meshes'] for p in m['primitives'] if len(acc(d,b,p['indices']))==2040*3)
+          h=acc(d,b,hp['attributes']['POSITION']).astype(float);ht=acc(d,b,hp['indices']).reshape(-1,3).astype(int)
+          eyes=acc(d,b,ep['attributes']['POSITION']).copy()
+          mapping=np.array(json.loads(pathlib.Path('ariadne/v329/head_neck_mapping.json').read_text())['glb_vertex_to_source_position_and_uv'],int)
+          assert len(h)==len(mapping)
+          hid=mapping[:,0]
+          root=pathlib.Path('ariadne/v329/source')
+          base=np.array([[float(q) for q in line.split()[1:4]] for line in (root/'base.obj').read_text().splitlines() if line.startswith('v ')])
+          for line in (root/'caucasian-female-young.target').read_text().splitlines():
+              t=line.split()
+              if len(t)==4 and t[0].isdigit():base[int(t[0])]+=np.array(t[1:],float)
+          B=np.c_[base[hid],np.ones(len(hid))]
+          M=np.linalg.lstsq(B,h,rcond=None)[0]
+          resid=np.linalg.norm(B@M-h,axis=1)
+          assert resid.max()<1e-5,{'max_source_mapping_error_m':float(resid.max())}
+          # Source head mapping, not legacy head. Weld UV seam IDs before topology checks.
+          uid,fi,inv=np.unique(hid,return_index=True,return_inverse=True)
+          hf=inv[ht];hv=h[fi]
+          edges,counts=np.unique(np.sort(np.concatenate([hf[:,[0,1]],hf[:,[1,2]],hf[:,[2,0]]]),axis=1),axis=0,return_counts=True)
+          boundary=uid[np.unique(edges[counts==1])]
+          # Protect the neck boundary and the actual native eye proxy neighborhood.
+          eye_dist=cKDTree(eyes).query(hv)[0]
+          protect=np.clip((eye_dist-.004)/.009,0,1);protect=protect*protect*(3-2*protect)
+          protect[np.isin(uid,boundary)]=0
+          prev=json.loads(pathlib.Path('previous/V338_face_audit.json').read_text())
+          labels=['nose_tip','subnasale','upper_lip_center','mouth_fissure_center','lower_lip_center','chin_bottom']
+          sid=np.array([prev['source_correspondences'][k]['source_id'] for k in labels])
+          assert np.all(np.isin(sid,uid))
+          ref=yaml.safe_load(pathlib.Path('ariadne/v332/provisional_five_view_landmarks.yaml').read_text())
+          names=['center_frontal','image_left_profile','image_right_profile','image_left_three_quarter','image_right_three_quarter']
+          azs=[0,90,-90,45,-45]
+          def project(v,a):
+              a=np.deg2rad(a);return np.column_stack([v[:,0]*np.cos(a)-v[:,2]*np.sin(a),-v[:,1]])
+          # Independent camera calibration is NOT available: fit only two anchor labels
+          # and exclude them from the four remaining residuals. Freeze the camera.
+          cameras={};fit_idx=np.array([0,5]);eval_idx=np.array([1,2,3,4])
+          for name,az in zip(names,azs):
+              v=next(q for q in ref['views'] if q['id']==name);target=np.array([v['landmarks'][k] for k in labels],float);q=project(base[sid],az)
+              x=q[fit_idx];y=target[fit_idx];xx=x-x.mean(0);yy=y-y.mean(0)
+              s=float(np.sum(xx*yy)/np.sum(xx*xx));assert s>0
+              shift=y.mean(0)-s*x.mean(0)
+              camera_error=float(np.sqrt(np.mean((x*s+shift-y)**2)))
+              cameras[name]={'az':az,'scale':s,'shift':shift,'target':target,'anchor_rmse_px':camera_error}
+          # Anchor residual alone cannot certify a camera. Reject only gross mismatch.
+          train=[n for n in names[:3] if cameras[n]['anchor_rmse_px']<=8]
+          hold=names[3:];assert len(train)>=2
+          def err(v,views,idx=eval_idx):
+              return np.concatenate([(project(v[sid[idx]],cameras[n]['az'])*cameras[n]['scale']+cameras[n]['shift']-cameras[n]['target'][idx]).ravel() for n in views])
+          def rms(v,views):return float(np.sqrt(np.mean(err(v,views)**2)))
+          target_names=['mouth/mouth-upperlip-volume-incr','mouth/mouth-upperlip-volume-decr','mouth/mouth-lowerlip-volume-incr','mouth/mouth-lowerlip-volume-decr','mouth/mouth-philtrum-volume-decr','mouth/mouth-scale-depth-decr','mouth/mouth-trans-backward','mouth/mouth-cupidsbow-incr','mouth/mouth-upperlip-height-incr','mouth/mouth-lowerlip-height-incr']
+          url='https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/'
+          DD=[];hashes={}
+          for name in target_names:
+              raw=urllib.request.urlopen(url+name+'.target',timeout=35).read();hashes[name]=hashlib.sha256(raw).hexdigest();delta=np.zeros_like(base)
+              for l in raw.decode().splitlines():
+                  q=l.split()
+                  if len(q)==4 and q[0].isdigit():delta[int(q[0])]=np.array(q[1:],float)
+              restricted=np.zeros_like(base);restricted[uid]=delta[uid]*protect[:,None];DD.append(restricted)
+          D=np.array(DD)
+          ee0=np.linalg.norm(hv[edges[:,1]]-hv[edges[:,0]],axis=1)
+          def cross(v):return np.cross(v[hf[:,1]]-v[hf[:,0]],v[hf[:,2]]-v[hf[:,0]])
+          n0=cross(hv);a0=np.linalg.norm(n0,axis=1);assert np.min(a0)>1e-13
+          def qa(v):
+              new=hv+(v-base)[uid]@M[:3];n=cross(new);a=np.linalg.norm(n,axis=1)/a0
+              e=np.linalg.norm(new[edges[:,1]]-new[edges[:,0]],axis=1);strain=np.abs(e/np.maximum(ee0,1e-12)-1);active=strain>1e-6
+              return {'flips':int(np.sum((n*n0).sum(1)<=0)),'min_area_ratio':float(a.min()),'active_edge_strain_p99':float(np.quantile(strain[active],.99)) if active.any() else 0,'max_displacement_mm':float(np.max(np.linalg.norm(new-hv,axis=1))*1000)}
+          e0=rms(base,train);e1=rms(base,hold)
+          ledger=[];seen=set();best=None
+          for k,(reg,huber) in enumerate([(2,2),(4,2),(8,2),(12,2),(20,2),(2,4),(4,4),(8,4),(12,4),(20,4)]):
+              def vtx(w):return base+np.einsum('i,ijk->jk',w,D)
+              def fun(w):
+                  v=vtx(w)
+                  # protect fitting fiducials and use robust observation loss
+                  return np.r_[err(v,train),3*err(v,train,fit_idx),reg*w]
+              sol=least_squares(fun,np.full(len(D),.02),bounds=(0,.8),loss='huber',f_scale=huber,max_nfev=80)
+              v=vtx(sol.x);q=qa(v);a=rms(v,train);z=rms(v,hold);key=hashlib.sha256(v[uid].astype('<f4').tobytes()).hexdigest()
+              unique=key not in seen;seen.add(key)
+              ok=q['flips']==0 and q['min_area_ratio']>=.5 and q['active_edge_strain_p99']<=.35 and q['max_displacement_mm']<=8 and a<e0-1e-5 and z<e1-1e-5
+              row={'round':k+1,'huber_px':huber,'regularization':reg,'train_rmse_px':a,'heldout_rmse_px':z,'geometry':q,'coefficients':sol.x.tolist(),'unique':unique,'accepted_provisional':bool(ok),'geometry_sha256':key}
+              ledger.append(row)
+              if ok and (best is None or a+z<best[0]):best=(a+z,v,row)
+          report={'status':'PROVISIONAL_REAL_V330_GEOMETRY_NOT_ART_APPROVED','original_v330_sha256':sha(src),'source_id_mapping_max_error_m':float(resid.max()),'head_source_vertices':len(uid),'head_triangles':len(ht),'eye_vertices_preserved':len(eyes),'boundary_vertices_protected':len(boundary),'train_views':train,'heldout_views':hold,'quarantined_train_views':[n for n in names[:3] if n not in train],'calibration':'two approximate manual anchors; no independent calibration evidence','camera_anchor_rmse_px':{n:c['anchor_rmse_px'] for n,c in cameras.items()},'baseline_train_rmse_px':e0,'baseline_heldout_rmse_px':e1,'actual_candidates':len(ledger),'unique_candidates':len(seen),'accepted_candidates':sum(r['accepted_provisional'] for r in ledger),'strict_same_camera_art_targets':0,'accepted_full_react':0,'art_approval':False,'trials':ledger,'target_hashes':hashes,'new_glb':False}
+          if best is not None:
+              _,v,row=best;delta=v-base
+              new=h+delta[hid]@M[:3]
+              hp['attributes']['POSITION']=add(d,b,new,bounds=True);hp['attributes']['NORMAL']=add(d,b,normals(new,ht,inv))
+              path=out/'Ariadne_V341_V330_Refined_Head.glb';save(path,d,b)
+              rd,rb=load(path);re=next(p for m in rd['meshes'] for p in m['primitives'] if len(acc(rd,rb,p['indices']))==2040*3)
+              assert np.array_equal(acc(rd,rb,re['attributes']['POSITION']),eyes)
+              report.update(new_glb=True,selected=row,head_sha256=sha(path),head_bytes=path.stat().st_size)
+              # Transfer the new source delta, not old V338 lower face, to the recovered carrier.
+              carrier=next(pathlib.Path('carrier').glob('*.glb'));assert sha(carrier)=='b48cef0c2a7817170b64a96ae06e4e6eb374c4eaf53618efcf42104a069e4f27'
+              cd,cb=load(carrier);rr=json.loads(pathlib.Path('registration/registration.json').read_text());reg=np.load('registration/source_to_donor.npz');tor=np.load('torso/V336_neutral_torso_candidate_INTERNAL.npz');old=np.load('previous/V338_face_delta_INTERNAL.npz')
+              ids=reg['source_ids'];assert np.array_equal(ids,tor['source_ids']) and np.array_equal(ids,old['source_ids'])
+              A=np.array(rr['orientation'])@np.diag(rr['scale'])
+              rest=reg['target_unique_vertices'][reg['nearest_target_indices']]
+              expected=rest+(tor['delta_source_units']+old['delta_source_units'])@A*.1
+              p=cd['meshes'][rr['mesh_index']]['primitives'][0];pos=acc(cd,cb,p['attributes']['POSITION']).astype(float)
+              dist,idx=cKDTree(expected).query(pos);assert dist.max()<1e-5
+              # Remove old face correction only; retain torso and all historical accessory buffers.
+              updated=pos+((delta[ids]-old['delta_source_units'])[idx]@A)*.1
+              f=acc(cd,cb,p['indices']).reshape(-1,3).astype(int);groups=np.unique(idx,return_inverse=True)[1]
+              oldcross=np.cross(pos[f[:,1]]-pos[f[:,0]],pos[f[:,2]]-pos[f[:,0]])
+              newcross=np.cross(updated[f[:,1]]-updated[f[:,0]],updated[f[:,2]]-updated[f[:,0]])
+              good=np.linalg.norm(oldcross,axis=1)>1e-12
+              assert np.all(np.linalg.norm(newcross[good],axis=1)>1e-12)
+              flips=int(np.sum((oldcross[good]*newcross[good]).sum(1)<=0))
+              report['carrier_relative_face_flips']=flips
+              if flips==0:
+                  p['attributes']['POSITION']=add(cd,cb,updated,bounds=True);p['attributes']['NORMAL']=add(cd,cb,normals(updated,f,groups))
+                  target=out/'Ariadne_V341_V330_Combined.glb';save(target,cd,cb);zd,zb=load(target)
+                  assert len(zd['skins'])==1 and len(zd['animations'])==5 and np.allclose(acc(zd,zb,zd['meshes'][rr['mesh_index']]['primitives'][0]['attributes']['POSITION']),updated,atol=1e-7)
+                  report.update(combined_glb=True,combined_sha256=sha(target),combined_bytes=target.stat().st_size,carrier_source_match_max_m=float(dist.max()),preserved_animations=5,legacy_components_preserved=True)
+          (out/'V341_audit.json').write_text(json.dumps(report,indent=2))
+          print('V341_RESULT',json.dumps({k:v for k,v in report.items() if k not in ('trials','target_hashes')}),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Ariadne-V341-V330-refinement
+          path: output/
+          if-no-files-found: warn
