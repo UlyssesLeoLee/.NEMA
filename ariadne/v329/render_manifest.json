@@ -1,0 +1,58 @@
+{
+  "views_row_major": [
+    [
+      0,
+      0
+    ],
+    [
+      45,
+      0
+    ],
+    [
+      90,
+      0
+    ],
+    [
+      270,
+      0
+    ],
+    [
+      315,
+      0
+    ],
+    [
+      180,
+      0
+    ],
+    [
+      0,
+      35
+    ],
+    [
+      0,
+      -35
+    ],
+    [
+      45,
+      -35
+    ]
+  ],
+  "source_glb_sha": "176c386ad8f7b2f808f72c22349c2d11cc57a6f0",
+  "renderer": "CPU z-buffer with interpolated vertex normals; opaque clay",
+  "canvas": [
+    600,
+    600
+  ],
+  "visible_pixels": [
+    14756,
+    16528,
+    18132,
+    18132,
+    16528,
+    14756,
+    16438,
+    14720,
+    16428
+  ],
+  "not_artwork": true
+}
