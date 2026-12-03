@@ -1,0 +1,110 @@
+name: Ariadne V381 recover verified Blender runtime
+on:
+  push:
+    branches: [ariadne/v381-blender-runtime]
+    paths: ['.github/workflows/ariadne-v381-runtime.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download official pinned Blender archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p runtime
+          archive=blender-4.5.3-linux-x64.tar.xz
+          curl --fail --location --retry 3 -o "$archive" "https://download.blender.org/release/Blender4.5/$archive"
+          sha256sum "$archive" > runtime/SHA256SUMS
+          tar -xf "$archive"
+          ./blender-4.5.3-linux-x64/blender -b -t 2 --factory-startup --python-expr "import bpy; print('ARIADNE_V381_RUNTIME', bpy.app.version_string); assert bpy.app.version[:2] == (4,5)"
+          split -b 60M -d -a 2 "$archive" runtime/part-
+          ls -l runtime
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender453-runtime-checksum
+          path: runtime/SHA256SUMS
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('runtime/part-00') != '' }}
+        with:
+          name: blender453-linux-part-00
+          path: runtime/part-00
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('runtime/part-01') != '' }}
+        with:
+          name: blender453-linux-part-01
+          path: runtime/part-01
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('runtime/part-02') != '' }}
+        with:
+          name: blender453-linux-part-02
+          path: runtime/part-02
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('runtime/part-03') != '' }}
+        with:
+          name: blender453-linux-part-03
+          path: runtime/part-03
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('runtime/part-04') != '' }}
+        with:
+          name: blender453-linux-part-04
+          path: runtime/part-04
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('runtime/part-05') != '' }}
+        with:
+          name: blender453-linux-part-05
+          path: runtime/part-05
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('runtime/part-06') != '' }}
+        with:
+          name: blender453-linux-part-06
+          path: runtime/part-06
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('runtime/part-07') != '' }}
+        with:
+          name: blender453-linux-part-07
+          path: runtime/part-07
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('runtime/part-08') != '' }}
+        with:
+          name: blender453-linux-part-08
+          path: runtime/part-08
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('runtime/part-09') != '' }}
+        with:
+          name: blender453-linux-part-09
+          path: runtime/part-09
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
