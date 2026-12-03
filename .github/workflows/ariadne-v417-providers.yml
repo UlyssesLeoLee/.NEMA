@@ -1,0 +1,105 @@
+name: Ariadne V417 pinned provider integration
+on:
+  push:
+    branches: [ariadne/v417-provider-integration]
+    paths: ['.github/workflows/ariadne-v417-providers.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  provider-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Obtain pinned public provider sources
+        run: |
+          set -euo pipefail
+          git clone https://github.com/UlyssesLeoLee/Physis.git physis
+          git -C physis checkout --detach 3e2cf930d61d0bff61cd2f2dee8c28bec1d9ff31
+          git clone https://github.com/UlyssesLeoLee/Rigin.git rigin
+          git -C rigin checkout --detach d408d7975321a36bb018b4bc83f7f8e9311b03c2
+          mkdir -p evidence
+          git -C physis rev-parse HEAD > evidence/physis.sha
+          git -C rigin rev-parse HEAD > evidence/rigin.sha
+      - uses: actions/download-artifact@v4
+        with:
+          name: V329-source-integrity
+          run-id: 46969912459
+          github-token: ${{ github.token }}
+          path: historical
+      - name: Rigin real historical body mesh validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=$(find "$PWD/historical" -name female_source_body.obj -print -quit)
+          test -s "$src"
+          sha256sum "$src" > evidence/body.sha
+          rustup toolchain install 1.98 --profile minimal
+          (cd rigin && cargo +1.98 run --locked -p uai-cli -- parse "$src") 2>&1 | tee evidence/rigin-parse.log
+          (cd rigin && cargo +1.98 run --locked -p uai-cli -- validate "$src") 2>&1 | tee evidence/rigin-validate.log
+      - name: Physis native collision and solver tests
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd physis && cargo +stable test -p gvpe-collision -p gvpe-solver) 2>&1 | tee evidence/physis-tests.log
+      - name: Physis real mesh proxy adapter
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=$(find "$PWD/historical" -name female_source_body.obj -print -quit)
+          test -s "$src"
+          mkdir -p bridge/src
+          cat > bridge/Cargo.toml <<'EOF'
+          [package]
+          name = "ariadne-provider-probe"
+          version = "0.1.0"
+          edition = "2021"
+          [dependencies]
+          gvpe-collision = { path = "../physis/crates/gvpe-collision" }
+          gvpe-math = { path = "../physis/crates/gvpe-math" }
+          EOF
+          cat > bridge/src/main.rs <<'EOF'
+          use gvpe_collision::{gjk,GjkResult,Shape};
+          use gvpe_math::{Vec3,Quat};
+          fn main() {
+              let file=std::env::args().nth(1).unwrap();
+              let text=std::fs::read_to_string(file).unwrap();
+              let mut lo=[f32::INFINITY;3]; let mut hi=[f32::NEG_INFINITY;3]; let mut n=0;
+              for line in text.lines() {
+                  if let Some(s)=line.strip_prefix("v ") {
+                      let v: Vec<f32>=s.split_whitespace().take(3).map(|x|x.parse().unwrap()).collect();
+                      if v.len()!=3 {continue}
+                      for i in 0..3 {assert!(v[i].is_finite());lo[i]=lo[i].min(v[i]);hi[i]=hi[i].max(v[i]);} n+=1;
+                  }
+              }
+              assert!(n>1000);
+              let c=Vec3::new((lo[0]+hi[0])*0.5,(lo[1]+hi[1])*0.5,(lo[2]+hi[2])*0.5);
+              let h=Vec3::new((hi[0]-lo[0])*0.5,(hi[1]-lo[1])*0.5,(hi[2]-lo[2])*0.5);
+              let body=Shape::Box{center:c,half_extents:h,rotation:Quat::IDENTITY};
+              let r=h.x.max(h.y).max(h.z)*0.05;
+              let outside=Shape::Sphere{center:c+Vec3::new(h.x+2.0*r,0.0,0.0),radius:r};
+              let inside=Shape::Sphere{center:c,radius:r};
+              let a=gjk(&body,&outside);let b=gjk(&body,&inside);
+              println!("historical OBJ vertices={n}; source coordinate units uncalibrated; AABB proxy only");
+              println!("external sphere: {a:?}; internal sphere: {b:?}");
+              assert!(matches!(a,GjkResult::Separated{..}));
+              assert!(matches!(b,GjkResult::Intersect));
+              println!("PROXY_ONLY_NOT_TRIANGLE_CONTACT_NOT_ART_APPROVAL");
+          }
+          EOF
+          cargo +stable run --manifest-path bridge/Cargo.toml -- "$src" 2>&1 | tee evidence/physis-proxy.log
+      - name: Record release gate
+        if: ${{ always() }}
+        run: |
+          mkdir -p evidence
+          printf '{"release_allowed":false,"formal_react_credit":0,"scope":"provider capability and historical OBJ validation only","rig_pipeline":"stub","cloth_xpbd":"unsupported by pinned Physis"}\n' > evidence/gate.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: V417-provider-preflight-NOT-ART-APPROVED
+          path: evidence/
+          if-no-files-found: error
