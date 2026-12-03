@@ -36,9 +36,42 @@ jobs:
           src=$(find "$PWD/historical" -name female_source_body.obj -print -quit)
           test -s "$src"
           sha256sum "$src" > evidence/body.sha
+          # Rigin PoC only accepts triangles; preserve original OBJ and face provenance.
+          python3 - "$src" "$PWD/evidence/rigin-triangulated.obj" "$PWD/evidence/rigin-face-map.json" <<'PY'
+          import sys,json,hashlib
+          src,dst,mapping=sys.argv[1:]
+          vertices=[];out=[];faces=[];source_id=0
+          for line in open(src,encoding="utf-8"):
+              p=line.split()
+              if not p: continue
+              if p[0]=="v":
+                  vertices.append(tuple(map(float,p[1:4])))
+                  out.append("v "+" ".join(p[1:4])+"\n")
+              elif p[0]=="f":
+                  source_id+=1
+                  ids=[int(x.split("/")[0]) for x in p[1:]]
+                  ids=[i if i>0 else len(vertices)+1+i for i in ids]
+                  assert all(1<=i<=len(vertices) for i in ids)
+                  assert len(ids) in (3,4), (source_id,len(ids))
+                  assert len(set(ids))==len(ids)
+                  if len(ids)==4:
+                      def dist(i,j): return sum((a-b)**2 for a,b in zip(vertices[i-1],vertices[j-1]))
+                      # Engineering parse adapter only; not an artistic triangulation authority.
+                      if dist(ids[0],ids[2])<=dist(ids[1],ids[3]):
+                          tris=[ids[:3],[ids[0],ids[2],ids[3]]]
+                      else:
+                          tris=[[ids[0],ids[1],ids[3]],ids[1:]]
+                  else: tris=[ids]
+                  for tri in tris:
+                      out.append("f "+" ".join(map(str,tri))+"\n")
+                      faces.append(source_id)
+          open(dst,"w").writelines(out)
+          json.dump({"source_faces":source_id,"output_triangles":len(faces),"output_face_to_source_face_1based":faces,"source_sha256":hashlib.sha256(open(src,"rb").read()).hexdigest(),"adapter_only":True},open(mapping,"w"))
+          PY
+          tri="$PWD/evidence/rigin-triangulated.obj"
           rustup toolchain install 1.98 --profile minimal
-          (cd rigin && cargo +1.98 run --locked -p uai-cli -- parse "$src") 2>&1 | tee evidence/rigin-parse.log
-          (cd rigin && cargo +1.98 run --locked -p uai-cli -- validate "$src") 2>&1 | tee evidence/rigin-validate.log
+          (cd rigin && cargo +1.98 run --locked -p uai-cli -- parse "$tri") 2>&1 | tee evidence/rigin-parse.log
+          (cd rigin && cargo +1.98 run --locked -p uai-cli -- validate "$tri") 2>&1 | tee evidence/rigin-validate.log
       - name: Physis native collision and solver tests
         if: ${{ always() }}
         shell: bash
