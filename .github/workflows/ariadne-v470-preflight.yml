@@ -41,6 +41,11 @@ jobs:
           mkdir -p v470-output
           find recovered -type f -print | sort | tee v470-output/historical-assets.txt
           find recovered -type f -exec sha256sum {} + > v470-output/historical-sha256.txt
+      - name: Recover licensed hair source
+        run: bash ariadne/v470/recover_assets.sh
+      - name: Open recovered native Blender foundation
+        run: |
+          /tmp/blender/blender -b recovered/v286/Ariadne_V286_Foundation.blend --python-expr "import bpy; print('FOUNDATION_OBJECTS',len(bpy.data.objects)); print('FOUNDATION_MESHES',len(bpy.data.meshes)); print('CLOTH_API',hasattr(bpy.types,'ClothModifier')); print('HAIR_API',hasattr(bpy.types,'Curves'))" | tee v470-output/native-readback.txt
       - name: Actual Blender preflight
         env:
           SOURCE_SHA256: ${{ secrets.ARIADNE_SOURCE_SHA256 }}
@@ -51,5 +56,6 @@ jobs:
           name: v470-preflight-report
           path: |
             v470-output/preflight.json
-            v470-output/historical-*.txt
+            v470-output/*.txt
+            v470-output/*.md
           if-no-files-found: warn
