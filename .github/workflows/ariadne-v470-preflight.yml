@@ -43,6 +43,12 @@ jobs:
           find recovered -type f -exec sha256sum {} + > v470-output/historical-sha256.txt
       - name: Recover licensed hair source
         run: bash ariadne/v470/recover_assets.sh
+      - name: Import licensed hair meshes in Blender
+        run: |
+          set -euo pipefail
+          /tmp/blender/blender -b --python-exit-code 1 --python ariadne/v470/hair_import.py | tee v470-output/hair-import.log
+          test -s v470-output/long01_source_import.blend
+          test -s v470-output/braid01_source_import.blend
       - name: Open recovered native Blender foundation
         run: |
           /tmp/blender/blender -b recovered/v286/Ariadne_V286_Foundation.blend --python-expr "import bpy; print('FOUNDATION_OBJECTS',len(bpy.data.objects)); print('FOUNDATION_MESHES',len(bpy.data.meshes)); print('CLOTH_API',hasattr(bpy.types,'ClothModifier')); print('HAIR_API',hasattr(bpy.types,'Curves'))" | tee v470-output/native-readback.txt
@@ -58,4 +64,8 @@ jobs:
             v470-output/preflight.json
             v470-output/*.txt
             v470-output/*.md
+            v470-output/hair_import.json
+            v470-output/hair-import.log
+            v470-output/*_source_import.blend
+            recovered/hair/**
           if-no-files-found: warn
