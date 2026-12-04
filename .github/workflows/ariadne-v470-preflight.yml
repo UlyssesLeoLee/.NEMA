@@ -1,0 +1,40 @@
+name: Ariadne V470 production preflight
+on:
+  push:
+    branches: ['ariadne/v470-production-preflight']
+    paths: ['.github/workflows/ariadne-v470-preflight.yml', 'ariadne/v470/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          curl --fail --retry 3 -L https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+          /tmp/blender/blender --version
+      - name: Authorized source handoff
+        env:
+          SOURCE_URL: ${{ secrets.ARIADNE_SOURCE_URL }}
+          SOURCE_SHA256: ${{ secrets.ARIADNE_SOURCE_SHA256 }}
+        run: |
+          mkdir -p input
+          if [ -n "$SOURCE_URL" ] && [ -n "$SOURCE_SHA256" ]; then
+            curl --fail --retry 3 -L "$SOURCE_URL" -o input/source.glb
+            printf '%s  %s\n' "$SOURCE_SHA256" input/source.glb | sha256sum -c -
+          fi
+      - name: Actual Blender preflight
+        env:
+          SOURCE_SHA256: ${{ secrets.ARIADNE_SOURCE_SHA256 }}
+        run: /tmp/blender/blender -b --python-exit-code 1 --python ariadne/v470/preflight.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v470-preflight-report
+          path: v470-output/preflight.json
+          if-no-files-found: warn
