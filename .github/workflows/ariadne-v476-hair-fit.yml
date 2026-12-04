@@ -1,0 +1,80 @@
+name: Ariadne V476 native hair correspondence
+on:
+  push:
+    branches: ['ariadne/v470-production-preflight']
+    paths: ['.github/workflows/ariadne-v476-hair-fit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 46d8277739b5c615bdd3666a459fd32415a1ed78
+          path: historical
+          persist-credentials: false
+      - name: Install Blender
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/blender v470-output
+          archive=blender-4.5.3-linux-x64.tar.xz
+          ok=0
+          for base in https://download.blender.org/release/Blender4.5 https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.5 https://mirror.clarkson.edu/blender/release/Blender4.5; do
+            if curl --fail --location --retry 2 --connect-timeout 15 --max-time 120 "$base/blender-4.5.3.sha256" -o /tmp/blender-checksums.txt && curl --fail --location --retry 2 --connect-timeout 15 --max-time 420 "$base/$archive" -o "/tmp/$archive" && (cd /tmp && grep -E "  \*?$archive$" blender-checksums.txt | sha256sum -c -); then
+              printf '%s\n' "$base" > v470-output/blender-source.txt
+              sha256sum "/tmp/$archive" > v470-output/blender-sha256.txt
+              tar -xJf "/tmp/$archive" --strip-components=1 -C /tmp/blender
+              ok=1
+              break
+            fi
+          done
+          if [ "$ok" = 0 ]; then
+            echo 'Pinned archive unavailable; attempting Ubuntu package for diagnostic-only import.'
+            sudo apt-get update -qq
+            sudo apt-get install -y blender
+            ln -sf "$(command -v blender)" /tmp/blender/blender
+            echo 'Ubuntu package fallback; exact production version not certified' > v470-output/blender-source.txt
+          fi
+          /tmp/blender/blender --version | tee v470-output/blender-version.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: v470-preflight-report
+          run-id: 47329036856
+          github-token: ${{ github.token }}
+          path: hair-archive
+      - uses: actions/download-artifact@v4
+        with:
+          name: ariadne-v286-anatomical-foundation
+          run-id: 46772562499
+          github-token: ${{ github.token }}
+          path: recovered/v286
+      - name: Restore exact MakeHuman source and morph targets
+        run: |
+          set -euo pipefail
+          git init mh
+          git -C mh remote add origin https://github.com/makehumancommunity/makehuman.git
+          git -C mh config core.sparseCheckout true
+          printf '/makehuman/data/3dobjs/base.obj\n/makehuman/data/targets/\n/makehuman/plugins/0_modeling_a_measurement.py\n/LICENSE.ASSETS.md\n' > mh/.git/info/sparse-checkout
+          git -C mh fetch --depth 1 origin a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+          git -C mh checkout --detach FETCH_HEAD
+          test "$(git -C mh rev-parse HEAD)" = a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+      - name: Fit and render source correspondence
+        run: |
+          set -euo pipefail
+          mkdir -p fit-output
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/v470/fit_hair_foundation.py 2>&1 | tee fit-output/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v476-native-hair-fit-evidence
+          path: |
+            fit-output/
+            v470-output/blender-*.txt
+            mh/LICENSE.ASSETS.md
+          retention-days: 30
+          if-no-files-found: error
