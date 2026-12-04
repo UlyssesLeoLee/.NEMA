@@ -1,0 +1,49 @@
+schema_version: 1
+project: Ariadne
+mode: single_image_to_3d
+input:
+  type: single_image
+  accepted_formats: [png, jpg, jpeg, webp]
+  public_repository_inputs_only: true
+  public_smoke_example: examples/marble.png
+  max_bytes: 20000000
+provider:
+  repository: https://github.com/VAST-AI-Research/TripoSR.git
+  commit: 107cefdc244c39106fa830359024f6a2f1c78871
+  model: stabilityai/TripoSR
+  marching_cubes_commit: a9ac95aa329957ba646e7bb057f825f5dfa77f38
+  device: cpu
+  smoke_resolution: 96
+  seed_resolution: 128
+blender:
+  version: 4.5.3
+  runtime_artifact_run: 47074395157
+production:
+  scope: initial_mesh_only
+  release_allowed: false
+  inferred_hidden_surfaces: true
+  no_seed_as_final_character: true
+  required_unimplemented:
+    - independent_view_generation_and_calibration
+    - neutral_anatomical_reconstruction_and_rig
+    - garment_and_hair_reconstruction
+    - anatomy_aware_pose
+    - canonical_multiview_inverse_graphics
+    - independent_art_review_and_signed_commit
+  formal_react:
+    global_spherical: 7980
+    global_representative: 780
+    face: 780
+    lips: 780
+    clothed_bust: 780
+    left_shoulder: 780
+    total: 11880
+    legacy_separate: 1800
+    credit_for_seed: 0
+  final_release:
+    require_all_formal_slots: true
+    require_independent_24_anchor_similarity_gt_0_95: true
+    require_no_hair_body_penetration: true
+    require_correct_palm_contact: true
+    require_neutral_anatomy_before_posing: true
+    require_glb_readback: true
