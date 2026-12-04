@@ -15,10 +15,27 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Blender
         run: |
-          curl --fail --retry 3 -L https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
-          mkdir -p /tmp/blender
-          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
-          /tmp/blender/blender --version
+          set -euo pipefail
+          mkdir -p /tmp/blender v470-output
+          archive=blender-4.5.3-linux-x64.tar.xz
+          ok=0
+          for base in https://download.blender.org/release/Blender4.5 https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.5 https://mirror.clarkson.edu/blender/release/Blender4.5; do
+            if curl --fail --location --retry 2 --connect-timeout 15 --max-time 120 "$base/blender-4.5.3.sha256" -o /tmp/blender-checksums.txt && curl --fail --location --retry 2 --connect-timeout 15 --max-time 420 "$base/$archive" -o "/tmp/$archive" && (cd /tmp && grep -E "  \*?$archive$" blender-checksums.txt | sha256sum -c -); then
+              printf '%s\n' "$base" > v470-output/blender-source.txt
+              sha256sum "/tmp/$archive" > v470-output/blender-sha256.txt
+              tar -xJf "/tmp/$archive" --strip-components=1 -C /tmp/blender
+              ok=1
+              break
+            fi
+          done
+          if [ "$ok" = 0 ]; then
+            echo 'Pinned archive unavailable; attempting Ubuntu package for diagnostic-only import.'
+            sudo apt-get update -qq
+            sudo apt-get install -y blender
+            ln -sf "$(command -v blender)" /tmp/blender/blender
+            echo 'Ubuntu package fallback; exact production version not certified' > v470-output/blender-source.txt
+          fi
+          /tmp/blender/blender --version | tee v470-output/blender-version.txt
       - name: Authorized source handoff
         env:
           SOURCE_URL: ${{ secrets.ARIADNE_SOURCE_URL }}
@@ -68,4 +85,5 @@ jobs:
             v470-output/hair-import.log
             v470-output/*_source_import.blend
             recovered/hair/**
+          retention-days: 30
           if-no-files-found: warn
