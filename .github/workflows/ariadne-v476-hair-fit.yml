@@ -2,7 +2,7 @@ name: Ariadne V476 native hair correspondence
 on:
   push:
     branches: ['ariadne/v470-production-preflight']
-    paths: ['.github/workflows/ariadne-v476-hair-fit.yml']
+    paths: ['.github/workflows/ariadne-v476-hair-fit.yml', 'ariadne/v470/fit_hair_foundation.py']
   workflow_dispatch:
 permissions:
   contents: read
