@@ -42,16 +42,33 @@ def admit(root, policy, request, source_override=None):
         w,h=im.size
         require(32<=min(w,h) and max(w,h)<=8192,"invalid image dimensions")
         require(getattr(im,"n_frames",1)==1,"animated input forbidden")
+        im=im.convert("RGBA")
         crop=request.get("subject_crop_xyxy")
+        mask_sha=None
+        if mode=="seed" and request["layout"]=="reference_sheet":
+            mask_name=request.get("subject_mask_path")
+            require(isinstance(mask_name,str) and bool(mask_name),"reference sheet requires verified subject mask, not just rectangle")
+            mask_path=(root/mask_name).resolve()
+            require(mask_path.is_relative_to(root) and mask_path.is_file(),"mask path invalid")
+            require(mask_path.suffix.lower()==".png" and 0<mask_path.stat().st_size<=policy["input"]["max_bytes"],"mask format or size invalid")
+            mask_sha=digest(mask_path)
+            require(mask_sha==request.get("subject_mask_sha256"),"mask hash mismatch")
+            with Image.open(mask_path) as m:
+                require(m.size==(w,h) and m.mode=="L" and getattr(m,"n_frames",1)==1,"mask must be matching single-channel PNG")
+                require(m.getextrema()==(0,255) and m.getbbox() is not None,"empty or opaque mask")
+                mask_bbox=m.getbbox()
+                im.putalpha(m.copy())
         if mode=="seed" and request["layout"]=="reference_sheet":
             require(isinstance(crop,list) and len(crop)==4 and all(type(v) is int for v in crop),"reference sheet requires crop")
         if crop is not None:
             require(isinstance(crop,list) and len(crop)==4 and all(type(v) is int for v in crop),"invalid crop")
             x0,y0,x1,y1=crop
             require(0<=x0<x1<=w and 0<=y0<y1<=h and min(x1-x0,y1-y0)>=32,"crop out of bounds")
+            if mask_sha is not None:
+                require(x0<=mask_bbox[0] and y0<=mask_bbox[1] and x1>=mask_bbox[2] and y1>=mask_bbox[3],"crop truncates foreground mask")
             im=im.crop(crop)
         im.convert("RGBA").save(root/"input.png")
-    return {"mode":mode,"source":str(source.relative_to(root)),"source_sha256":sha,"prepared_sha256":digest(root/"input.png"),"subject_crop_xyxy":crop,"original_size":[w,h],"formal_react_credit":0,"release_allowed":False,"model_scope":"seed_only"}
+    return {"mode":mode,"source":str(source.relative_to(root)),"source_sha256":sha,"prepared_sha256":digest(root/"input.png"),"subject_crop_xyxy":crop,"subject_mask_sha256":mask_sha,"original_size":[w,h],"formal_react_credit":0,"release_allowed":False,"model_scope":"seed_only"}
 
 if __name__=="__main__":
     root=Path.cwd()
