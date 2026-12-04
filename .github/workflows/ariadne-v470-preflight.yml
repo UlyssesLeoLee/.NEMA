@@ -6,10 +6,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   preflight:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender
@@ -28,6 +29,18 @@ jobs:
             curl --fail --retry 3 -L "$SOURCE_URL" -o input/source.glb
             printf '%s  %s\n' "$SOURCE_SHA256" input/source.glb | sha256sum -c -
           fi
+      - name: Recover historical cloud foundation
+        uses: actions/download-artifact@v4
+        with:
+          name: ariadne-v286-anatomical-foundation
+          run-id: 46772562499
+          github-token: ${{ github.token }}
+          path: recovered/v286
+      - name: Inventory historical assets
+        run: |
+          mkdir -p v470-output
+          find recovered -type f -print | sort | tee v470-output/historical-assets.txt
+          find recovered -type f -exec sha256sum {} + > v470-output/historical-sha256.txt
       - name: Actual Blender preflight
         env:
           SOURCE_SHA256: ${{ secrets.ARIADNE_SOURCE_SHA256 }}
@@ -36,5 +49,7 @@ jobs:
         if: always()
         with:
           name: v470-preflight-report
-          path: v470-output/preflight.json
+          path: |
+            v470-output/preflight.json
+            v470-output/historical-*.txt
           if-no-files-found: warn
