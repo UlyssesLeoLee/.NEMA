@@ -1,0 +1,72 @@
+name: V460 exact-source reduced contact optimization
+on:
+  push:
+    branches: [ariadne/v460-remote-optimization]
+    paths: [.github/workflows/v460-contact.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --quiet numpy==2.2.6 scipy==1.15.3
+      - name: Solve real V458 contact subproblems, mm units
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import numpy as np
+          from scipy.optimize import minimize, differential_evolution
+          import json, hashlib, os
+          from pathlib import Path
+          source_blend='acf4f42605fbaf8fc7936cc13ab909ea37fa34515a20235890e03f713ec52648'
+          source_glb='20db4f966712ab8ce14a86ac42ae585583df04ffe83735109dcbc57c37cff8b7'
+          problems={
+          'bodice_r': [[-.79607,.51271,-.32158,1.674],[-.18467,.94146,-.28206,8.6701],[-.45712,.82118,-.34163,6.8564],[-.16555,.94415,-.28492,8.422],[.07771,.98602,-.14741,8.2989],[.23565,.96653,-.10139,5.8018],[-.80115,-.51828,-.29923,-2.4752],[-.82255,-.4828,-.30052,-1.7383],[-.86332,-.40163,-.30555,1.3795],[-.94095,-.16196,-.29728,1.2019],[-.8765,.30645,-.37126,1.8808],[-.79866,.43688,-.41385,1.0362],[-.82789,.19923,-.52431,.6881],[.31406,.91516,-.25269,-4.0452],[.62122,.66463,-.41515,-3.7074],[.58851,.5482,-.59424,-3.7419],[.49807,.77579,-.38739,-5.2196]],
+          'bodice_l': [[-.9648,.11329,-.23733,1.1637],[-.89935,.26917,-.34455,.561],[-.80445,.14361,-.5764,.6363],[-.545,.19727,-.8149,1.3858],[.99966,.0176,-.01916,10.8554],[.97291,.21992,-.0713,13.4534],[-.51398,.15702,-.84331,.6829],[.80233,.59136,.08092,4.1899],[-.3912,.41804,-.81988,.6872],[.97748,-.2105,-.01506,-1.0844],[-.82608,.38844,-.40828,-.4254],[.8525,.51889,.06322,.0704],[.49686,.86759,-.02056,-1.9819],[.52998,.84801,.0006,-1.6956],[-.24261,.93302,-.26573,-9.3617]],
+          'skirt': [[.87829,-.20147,-.43361,2.4958],[.57583,-.78968,-.21172,3.312],[.47773,-.85462,-.20348,2.9857],[.30309,-.94112,-.14976,.5698],[.50394,-.84368,-.18507,2.6804],[.80627,-.49757,-.31992,.6332],[.74152,.55323,-.37959,3.3691],[.86901,-.0594,-.49122,3.1421],[.83412,.43856,-.33452,3.0076],[.81166,.44076,-.38333,2.8443],[.81818,.2838,-.50004,.7322]]}
+          report={'kind':'V458 reduced actual-model solver; source binary not uploaded','source_blend_sha256':source_blend,'source_glb_sha256':source_glb,'git_sha':os.environ.get('GITHUB_SHA'),'unit':'mm','zones':{},'formal_credit':0,'release_allowed':False}
+          for name,rows in problems.items():
+              m=np.asarray(rows);A,b=m[:,:3],m[:,3]
+              # First find minimal worst-case slack with a bounded shift. Then minimize
+              # deformation at the attainable slack; reject rather than relax true gate.
+              cons=[{'type':'ineq','fun':lambda x,A=A,b=b:A@x[:3]+x[3]-b},{'type':'ineq','fun':lambda x:18**2-np.dot(x[:3],x[:3])}]
+              r=minimize(lambda x:x[3]+1e-6*np.dot(x[:3],x[:3]),[0.,0.,0.,max(b)+.01],bounds=[(-18,18)]*3+[(0,60)],constraints=cons,method='SLSQP',options={'maxiter':500,'ftol':1e-10})
+              slack=max(0,float(np.max(b-A@r.x[:3])))
+              r2=minimize(lambda u:.5*np.dot(u,u),r.x[:3],bounds=[(-18,18)]*3,constraints=[{'type':'ineq','fun':lambda u:A@u-b+slack+1e-5},{'type':'ineq','fun':lambda u:18**2-np.dot(u,u)}],method='SLSQP',options={'ftol':1e-10,'maxiter':500})
+              u=r2.x if r2.success else r.x[:3]
+              residual=max(0,float(np.max(b-A@u)))
+              report['zones'][name]={'delta_mm':u.tolist(),'worst_linear_violation_mm':residual,'reduced_feasible':residual<1e-3,'rows':len(rows),'optimizer_status':str(r2.message),'requires_full_mesh_readback':True}
+          C=np.array([439.41867,-99.92826,1427.54501]);R=57.5
+          obstacles=np.asarray([[469.193,-125.149,1394.424],[482.165,-99.255,1396.54],[463.567,-97.096,1380.787],[465.726,-97.327,1382.139],[471.83,-125.776,1398.05],[470.474,-125.45,1396.24],[479.777,-125.644,1408.49],[479.438,-126.58,1408.694],[483.736,-126.795,1414.418],[483.414,-127.596,1414.606],[437.833,-100.537,1369.7],[441.184,-93.581,1370.096],[485.569,-99.726,1400.72],[483.816,-99.48,1398.64],[469.585,-124.055,1394.306],[476.403,-124.709,1403.228],[476.017,-125.693,1403.443],[477.533,-125.002,1405.059],[477.166,-125.983,1405.27],[479.109,-124.396,1406.525],[478.657,-125.313,1406.818],[478.299,-126.274,1407.03],[481.291,-125.115,1409.81],[482.82,-126.532,1413.079],[481.87,-126.264,1411.624],[480.853,-125.966,1410.093],[482.461,-127.351,1413.3],[481.51,-127.114,1411.847],[480.499,-126.855,1410.311],[485.818,-98.438,1400.631],[484.067,-98.197,1398.546],[461.612,-95.399,1379.238],[463.69,-95.621,1380.739],[465.844,-95.886,1382.126],[466.045,-94.405,1381.996],[463.507,-98.552,1380.742],[453.719,-119.623,1377.815],[473.947,-124.045,1399.537],[472.613,-123.662,1397.731],[471.292,-123.298,1395.924],[472.176,-124.698,1397.938],[470.843,-124.357,1396.127],[440.895,-95.576,1370.214],[440.71,-97.583,1370.298],[438.372,-96.878,1369.602],[440.61,-99.597,1370.319],[438.125,-98.754,1369.678],[441.676,-80.583,1370.613],[439.027,-82.23,1369.756],[439.422,-80.089,1370.082],[437.418,-102.191,1369.624],[436.892,-103.745,1369.486],[436.265,-105.248,1369.322]])
+          palm=np.asarray([[443.355,-94.106,1370.595],[443.116,-96.102,1370.721],[443.007,-98.145,1370.777],[455.829,-96.296,1374.58],[437.833,-100.537,1369.7],[441.184,-93.581,1370.096],[456.876,-123.326,1380.418],[456.809,-72.357,1376.994],[453.719,-119.623,1377.815],[455.675,-120.274,1379.179],[456.205,-119.018,1379.072],[456.85,-117.75,1378.842],[440.895,-95.576,1370.214],[440.71,-97.583,1370.298],[438.372,-96.878,1369.602],[440.61,-99.597,1370.319],[438.125,-98.754,1369.678],[441.303,-82.738,1370.273],[441.676,-80.583,1370.613],[439.027,-82.23,1369.756],[439.422,-80.089,1370.082],[455.79,-97.702,1374.6],[455.907,-94.874,1374.508],[437.418,-102.191,1369.624],[436.892,-103.745,1369.486],[436.265,-105.248,1369.322]])
+          allp=np.vstack((obstacles,palm))
+          def center(q):
+              xy=C[:2]+q
+              d2=np.sum((allp[:,:2]-xy)**2,axis=1)
+              zs=allp[:,2]+np.sqrt(np.maximum(0,R*R-d2));zs[d2>=R*R]=-1e6
+              return np.r_[xy,zs.max()+.15]
+          def objective(q):
+              cc=center(q)
+              gap=np.min(np.linalg.norm(palm-cc,axis=1))-R
+              return np.sum((cc-C)**2)+150*max(0,gap-1.5)**2
+          r=differential_evolution(objective,[(-16,4),(-9,13)],seed=460,popsize=16,maxiter=120,tol=1e-9,polish=True)
+          cc=center(r.x);report['orb']={'old_center_mm':C.tolist(),'new_center_mm':cc.tolist(),'delta_mm':(cc-C).tolist(),'bounding_sphere_radius_mm':R,'reduced_obstacle_clearance_mm':float(np.min(np.linalg.norm(allp-cc,axis=1))-R),'reduced_palm_gap_mm':float(np.min(np.linalg.norm(palm-cc,axis=1))-R),'actual_points':len(allp),'full_sample_check_required':True}
+          report['negative_control']={'baseline_orb_penetration_mm':float(max(0,R-np.min(np.linalg.norm(allp-C,axis=1))))}
+          assert report['negative_control']['baseline_orb_penetration_mm']>0
+          assert report['orb']['reduced_obstacle_clearance_mm']>=0
+          Path('output/remote_solution.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V460-actual-contact-optimization
+          path: output/remote_solution.json
+          if-no-files-found: error
+          retention-days: 7
