@@ -1,0 +1,45 @@
+name: V456 public sculpt base intake
+on:
+  push:
+    branches: [ariadne/v456-art-base]
+    paths: [.github/workflows/v456-art-base.yml]
+permissions:
+  contents: read
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download official asset bundle
+        run: |
+          mkdir -p intake
+          curl -fL --retry 2 --connect-timeout 20 --max-time 420 'https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip' -o intake/official.zip || curl -fL --retry 2 --connect-timeout 20 --max-time 420 'https://mirror.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip' -o intake/official.zip
+          sha256sum intake/official.zip > intake/source.sha256
+          unzip -l intake/official.zip > intake/list.txt
+          unzip -tq intake/official.zip
+      - name: Extract relevant base files and split for transport
+        run: |
+          python - <<'PY'
+          import zipfile,pathlib
+          z=zipfile.ZipFile('intake/official.zip')
+          out=pathlib.Path('intake/selected')
+          out.mkdir()
+          for i in z.infolist():
+              n=i.filename.lower()
+              if not i.is_dir() and (n.endswith(('.blend','.txt','.md')) and ('female' in n or 'human' in n or 'license' in n or 'readme' in n)):
+                  z.extract(i,out)
+          PY
+          du -ah intake/selected | sort -h > intake/selected.txt
+          tar -czf intake/selected.tar.gz -C intake selected
+          sha256sum intake/selected.tar.gz > intake/selected.sha256
+          mkdir -p parts
+          split -b 20M -d intake/selected.tar.gz parts/base-
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V456-base-intake
+          path: |
+            intake/*.txt
+            intake/*.sha256
+            parts/*
+          retention-days: 3
