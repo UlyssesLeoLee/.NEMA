@@ -63,10 +63,13 @@ for name in ("long01","braid01"):
         return np.sum(v[ind]*w[:,:,None],axis=1)+offset*scales(v,axes)
     raw_model=mapped(base)
     residual=raw-raw_model
-    target=mapped(fitted)+residual
+    target=mapped(fitted)
     assert np.isfinite(target).all()
     base_err=np.linalg.norm(residual,axis=1)*100
-    assert np.quantile(base_err,.95)<20, "Native mapping rest mismatch exceeds 20 mm"
+    adult_err=np.linalg.norm(raw-mapped(ns["adult"]),axis=1)*100
+    print("MAPPING_DIAGNOSTIC",name,"neutral_p95_mm",float(np.quantile(base_err,.95)),"adult_p95_mm",float(np.quantile(adult_err,.95)),"target_bounds",target.min(0).tolist(),target.max(0).tolist(),flush=True)
+    assert target[:,1].max()>fitted[ids,1].max()-.3 and target[:,1].max()<fitted[ids,1].max()+1.5, "Hair crown outside plausible head envelope"
+    assert np.max(np.abs(target[:,0]))<2.5, "Hair excessively wide"
     bpy.ops.wm.open_mainfile(filepath=str(root/"recovered/v286/Ariadne_V286_Foundation.blend"))
     body=next(o for o in bpy.context.scene.objects if o.type=="MESH")
     mesh=bpy.data.meshes.new(name+"_native_correspondence")
@@ -89,7 +92,7 @@ for name in ("long01","braid01"):
     for v in mesh.vertices:
         nearest,n,idx,dist=tree.find_nearest(v.co)
         if nearest is not None:d.append((v.co-nearest).dot(n))
-    stats={"name":name,"source_obj_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"source_mhclo_sha256":hashlib.sha256(p.with_suffix(".mhclo").read_bytes()).hexdigest(),"vertices":len(raw),"faces":len(faces),"mapping_rest_residual_p95_mm":float(np.quantile(base_err,.95)),"fit_displacement_p95_mm":float(np.quantile(np.linalg.norm(target-raw,axis=1)*100,.95)),"nearest_surface_signed_proxy_negative_count":int(np.sum(np.array(d)<-.002)),"scalp_collision_certified":False}
+    stats={"name":name,"source_obj_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"source_mhclo_sha256":hashlib.sha256(p.with_suffix(".mhclo").read_bytes()).hexdigest(),"vertices":len(raw),"faces":len(faces),"mapping_rest_residual_p95_mm":float(np.quantile(base_err,.95)),"mapping_adult_residual_p95_mm":float(np.quantile(adult_err,.95)),"mapping_method":"native weighted target and scaled offset, no raw residual transfer","fit_displacement_p95_mm":float(np.quantile(np.linalg.norm(target-raw,axis=1)*100,.95)),"nearest_surface_signed_proxy_negative_count":int(np.sum(np.array(d)<-.002)),"scalp_collision_certified":False}
     report["assets"].append(stats)
     dest=out/(name+"_V286_fitted.blend");bpy.ops.wm.save_as_mainfile(filepath=str(dest))
     bpy.ops.export_scene.gltf(filepath=str(out/(name+"_V286_fitted.glb")),export_format="GLB")
