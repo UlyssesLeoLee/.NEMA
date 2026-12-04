@@ -1,0 +1,145 @@
+name: Ariadne V441 single-image 3D seed
+on:
+  push:
+    branches: [ariadne/v441-one-shot]
+    paths:
+      - '.github/workflows/ariadne-v441-one-shot.yml'
+      - 'ariadne/one-shot/inbox/**'
+      - 'ariadne/one-shot/request.yml'
+  workflow_dispatch:
+    inputs:
+      image_path:
+        description: 'One image already stored in this public repository; empty runs public upstream example'
+        required: false
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ariadne-v441-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  image-to-seed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      MAX_JOBS: '2'
+      CMAKE_BUILD_PARALLEL_LEVEL: '2'
+      PIP_NO_CACHE_DIR: '1'
+      REQUESTED_IMAGE: ${{ inputs.image_path }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Pin provider and validate one image request
+        run: |
+          set -euo pipefail
+          mkdir -p evidence out
+          python -m pip install PyYAML==6.0.2 Pillow==10.4.0
+          git clone https://github.com/VAST-AI-Research/TripoSR.git provider
+          git -C provider checkout --detach 107cefdc244c39106fa830359024f6a2f1c78871
+          python - <<'PY'
+          import os,json,hashlib,yaml,shutil
+          from pathlib import Path
+          from PIL import Image
+          root=Path.cwd().resolve()
+          policy=yaml.safe_load(Path('ariadne/one-shot/production.yml').read_text())
+          p=policy['production']
+          q=p['formal_react']
+          assert sum(q[k] for k in ('global_spherical','global_representative','face','lips','clothed_bust','left_shoulder'))==q['total']==11880
+          assert p['release_allowed'] is False
+          request=Path('ariadne/one-shot/request.yml')
+          chosen=os.environ.get('REQUESTED_IMAGE','').strip()
+          if not chosen and request.exists():
+              chosen=yaml.safe_load(request.read_text())['image_path']
+          inbox=Path('ariadne/one-shot/inbox')
+          if not chosen and inbox.exists():
+              candidates=[p for p in inbox.iterdir() if p.is_file() and p.suffix.lower() in ['.png','.jpg','.jpeg','.webp']]
+              if len(candidates)>1: raise ValueError('Exactly one input image required')
+              if candidates: chosen=str(candidates[0])
+          smoke=not chosen
+          src=(root/chosen).resolve() if chosen else root/'provider'/policy['input']['public_smoke_example']
+          assert src.is_relative_to(root) and src.is_file()
+          assert src.suffix.lower() in ['.png','.jpg','.jpeg','.webp']
+          assert 0<src.stat().st_size<=policy['input']['max_bytes']
+          digest=hashlib.sha256(src.read_bytes()).hexdigest()
+          with Image.open(src) as im:
+              im.verify()
+          with Image.open(src) as im:
+              assert 32<=min(im.size) and max(im.size)<=8192
+              im.convert('RGBA').save('input.png')
+          shutil.copyfile('ariadne/one-shot/production.yml','evidence/production.yml')
+          result={'source':str(src.relative_to(root)),'sha256':digest,'public_smoke_test':smoke,'provider_commit':policy['provider']['commit'],'formal_credit':0,'release_allowed':False}
+          Path('evidence/input.json').write_text(json.dumps(result,indent=2))
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('MC_RESOLUTION='+str(policy['provider']['smoke_resolution' if smoke else 'seed_resolution'])+'\n')
+          print(json.dumps(result))
+          PY
+      - name: Install pinned CPU inference dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade 'pip<26' setuptools wheel
+          python -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'numpy==1.26.4' 'scipy==1.13.1' 'opencv-python-headless==4.10.0.84' 'cmake<4' ninja pybind11 scikit-build-core
+          python -m pip install 'omegaconf==2.3.0' 'einops==0.7.0' 'transformers==4.35.0' 'trimesh==4.0.5' 'huggingface-hub==0.27.1' 'rembg[cpu]==2.0.61' 'imageio[ffmpeg]' 'xatlas==0.0.9' 'moderngl==5.10.0'
+          python -m pip install --no-build-isolation 'git+https://github.com/tatsy/torchmcubes.git@a9ac95aa329957ba646e7bb057f825f5dfa77f38'
+          python -m pip freeze > evidence/python-dependencies.txt
+          python - <<'PY'
+          import torch,torchmcubes
+          assert not torch.cuda.is_available()
+          x=torch.ones(8,8,8);x[2:6,2:6,2:6]=-1
+          v,f=torchmcubes.marching_cubes(x,0.)
+          assert len(v)>0 and len(f)>0
+          print('CPU marching cubes preflight passed')
+          PY
+      - name: Fetch actual model weights and run image-to-3D inference
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from huggingface_hub import HfApi,snapshot_download
+          import json,os
+          from pathlib import Path
+          name='stabilityai/TripoSR'
+          revision=HfApi().model_info(name).sha
+          assert revision
+          snapshot_download(name,revision=revision,local_dir='weights',allow_patterns=['config.yaml','model.ckpt'])
+          Path('evidence/model-revision.json').write_text(json.dumps({'model':name,'revision':revision},indent=2))
+          PY
+          python provider/run.py "$PWD/input.png" --device cpu --pretrained-model-name-or-path "$PWD/weights" --chunk-size 4096 --mc-resolution "$MC_RESOLUTION" --model-save-format glb --output-dir "$PWD/raw" 2>&1 | tee evidence/inference.log
+          test -s raw/0/mesh.glb
+          sha256sum raw/0/mesh.glb > evidence/seed.sha256
+      - name: Obtain and verify Blender 4.5.3
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  blender.tar.xz' | sha256sum -c -
+          tar -xf blender.tar.xz
+          ./blender-4.5.3-linux-x64/blender --version | head -n 2
+      - name: Real Blender export, reimport and inspection
+        run: |
+          set -euo pipefail
+          ./blender-4.5.3-linux-x64/blender -b -t 4 --python-exit-code 1 --python ariadne/one-shot/readback.py -- raw/0/mesh.glb out 2>&1 | tee evidence/blender.log
+          test -s out/seed_inspection.glb
+          test -s out/audit.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a=json.loads(Path('out/audit.json').read_text())
+          assert a['rendered_views']==[0,90,180,270]
+          assert a['release_allowed'] is False and a['formal_react_credit']==0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V441-one-shot-execution-evidence
+          path: evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V441-seed-INSPECTION-ONLY
+          path: out/
+          if-no-files-found: ignore
