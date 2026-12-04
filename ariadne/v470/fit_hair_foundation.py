@@ -84,7 +84,10 @@ for name in ("long01","braid01"):
     nodes=mat.node_tree.nodes;bs=nodes.get("Principled BSDF")
     tex=nodes.new("ShaderNodeTexImage");tex.image=bpy.data.images.load(str(p.with_name(name+"_diffuse.png")))
     mat.node_tree.links.new(tex.outputs["Color"],bs.inputs["Base Color"])
-    bs.inputs["Roughness"].default_value=.43;bs.inputs["Anisotropic IOR Level"].default_value=.55
+    bs.inputs["Roughness"].default_value=.43
+    for socket in ("Anisotropic","Anisotropic IOR Level"):
+        if bs.inputs.get(socket) is not None:
+            bs.inputs[socket].default_value=.55;break
     mesh.materials.append(mat)
     bpy.ops.file.pack_all()
     tree=BVHTree.FromPolygons([v.co for v in body.data.vertices],[list(f.vertices) for f in body.data.polygons])
