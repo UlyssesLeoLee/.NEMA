@@ -1,4 +1,4 @@
-name: Ariadne V442 audited single-image seed
+name: Ariadne V443 pinned seed and surface gate
 on:
   push:
     branches: [ariadne/v441-one-shot]
@@ -6,6 +6,7 @@ on:
       - '.github/workflows/ariadne-v441-one-shot.yml'
       - 'ariadne/one-shot/input_contract.py'
       - 'ariadne/one-shot/readback.py'
+      - 'ariadne/one-shot/geometry_gate.py'
       - 'ariadne/one-shot/production.yml'
       - 'ariadne/one-shot/inbox/**'
       - 'ariadne/one-shot/request.yml'
@@ -71,13 +72,14 @@ jobs:
           import json,os
           from pathlib import Path
           name='stabilityai/TripoSR'
-          revision=HfApi().model_info(name).sha
+          revision='5b521936b01fbe1890f6f9baed0254ab6351c04a'
           assert revision
           snapshot_download(name,revision=revision,local_dir='weights',allow_patterns=['config.yaml','model.ckpt'])
           Path('evidence/model-revision.json').write_text(json.dumps({'model':name,'revision':revision},indent=2))
           PY
           test -s weights/config.yaml
           test -s weights/model.ckpt
+          printf '%s\n' '74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62  weights/config.yaml' '429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee  weights/model.ckpt' | sha256sum -c -
           sha256sum weights/config.yaml weights/model.ckpt > evidence/model-files.sha256
           python provider/run.py "$PWD/input.png" --device cpu --pretrained-model-name-or-path "$PWD/weights" --chunk-size 4096 --mc-resolution "$MC_RESOLUTION" --model-save-format glb --output-dir "$PWD/raw" 2>&1 | tee evidence/inference.log
           test -s raw/0/mesh.glb
@@ -102,15 +104,19 @@ jobs:
           assert a['rendered_views']==[0,90,180,270]
           assert a['release_allowed'] is False and a['formal_react_credit']==0
           PY
+      - name: Evaluate actual raw and reimported surfaces
+        run: |
+          set -euo pipefail
+          ./blender-4.5.3-linux-x64/blender -b -t 4 --python-exit-code 1 --python ariadne/one-shot/geometry_gate.py -- raw/0/mesh.glb out/seed_inspection.glb evidence/geometry-gate.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: V442-one-shot-execution-evidence
+          name: V443-one-shot-execution-evidence
           path: evidence/
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: V442-seed-INSPECTION-ONLY
+          name: V443-seed-INSPECTION-ONLY
           path: out/
           if-no-files-found: ignore
