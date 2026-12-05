@@ -4463,6 +4463,16 @@ v517_b00_execution:
   workflow: .github/workflows/ariadne-v517-b00-lab.yml
   workflow_commit: f4c16b332fc4fa1e6400eb9a1f33fa2f07cf8a9d
   remote_workflow_status_at_record_creation: UNVERIFIED
+  remote_workflow_verified:
+    run_id: 47462870943
+    job_id: 145492409721
+    status: completed
+    conclusion: success
+    artifact_id: 15908026703
+    artifact_name: B00-synthetic-audit-not-production
+    source_git_blob: 0d59d6b9a3988003e014c41ac46bcb63b7a75723
+    local_remote_source_blob_match: true
+    scope: Synthetic numerical smoke test only; remote artifact existence verified, bytes not compared.
   local_runtime:
     numpy_scipy: AVAILABLE_AND_EXECUTED
     cuda: UNAVAILABLE
