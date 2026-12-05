@@ -1,0 +1,96 @@
+name: Ariadne V535 reverse spherical correction
+on:
+  push:
+    branches: [ariadne/v516-fidelity-handoff]
+    paths:
+      - '.github/workflows/ariadne-v535-reverse.yml'
+      - 'ariadne/handoff/v516/reverse535/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reverse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '4'
+      SOURCE_SHA: '7481f57759ed128525d03df54ee2cfff66b859339519c387f6232d308c33a7e7'
+      LAB: ariadne/handoff/v516/reverse535
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          mkdir -p evidence input
+          pip install numpy==1.26.4 scipy==1.13.1
+          python -m py_compile "$LAB"/*.py
+          python "$LAB/reverse_solver.py" --out evidence/synthetic-audit.json
+      - name: Verify exact V534 input
+        id: input
+        env:
+          SOURCE_URL: ${{ secrets.ARIADNE_V534_SOURCE_URL }}
+          TARGETS_URL: ${{ secrets.ARIADNE_V535_TARGETS_URL }}
+        run: |
+          set -euo pipefail
+          if [ -f ariadne/handoff/v516/inbox/V534.glb ]; then
+            cp ariadne/handoff/v516/inbox/V534.glb input/source.glb
+          elif [ -n "$SOURCE_URL" ]; then
+            curl -fLsS --retry 2 --max-time 300 "$SOURCE_URL" -o input/source.glb
+          fi
+          if [ ! -s input/source.glb ]; then
+            echo '{"status":"BLOCKED_EXACT_V534_INPUT_UNAVAILABLE","formal_react_credit":0,"release_allowed":false}' > evidence/status.json
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! printf '%s  %s\n' "$SOURCE_SHA" input/source.glb | sha256sum -c -; then
+            echo '{"status":"BLOCKED_SOURCE_HASH_MISMATCH","formal_react_credit":0,"release_allowed":false}' > evidence/status.json
+            exit 1
+          fi
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+          if [ -f ariadne/handoff/v516/inbox/V535_targets.json ]; then
+            cp ariadne/handoff/v516/inbox/V535_targets.json input/targets.json
+          elif [ -n "$TARGETS_URL" ]; then
+            curl -fLsS --retry 2 --max-time 120 "$TARGETS_URL" -o input/targets.json
+          fi
+      - name: Install Blender for actual source rendering
+        if: steps.input.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 --max-time 420 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+          /tmp/blender/blender --version > evidence/blender-version.txt
+      - name: Render current 3D at 52 locked regional views
+        if: steps.input.outputs.ready == 'true'
+        run: |
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python "$LAB/render_locked.py" -- input/source.glb evidence/renders
+      - name: Apply explicit same-camera 2D correction observations
+        if: steps.input.outputs.ready == 'true'
+        run: |
+          if [ ! -s input/targets.json ]; then
+            echo '{"status":"BLOCKED_CALIBRATED_2D_CORRECTIONS_UNAVAILABLE","formal_react_credit":0,"release_allowed":false}' > evidence/status.json
+            exit 0
+          fi
+          python "$LAB/apply_inverse.py" input/source.glb input/targets.json evidence
+          echo '{"status":"NUMERICAL_LOWER_FACE_CANDIDATE_ONLY_PENDING_RENDER_AND_COLLISION_REVIEW","formal_react_credit":0,"release_allowed":false}' > evidence/status.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V535-reverse-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Reject incomplete production
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('evidence/status.json')
+          assert p.exists()
+          s=json.loads(p.read_text())
+          print(s['status'])
+          assert s['status'].startswith('NUMERICAL_'), 'Production input blocked; synthetic audit is not production'
+          PY
