@@ -1,0 +1,24 @@
+name: Ariadne V553 independent head lab
+on:
+  push:
+    branches: [ariadne/v516-fidelity-handoff]
+    paths:
+      - '.github/workflows/ariadne-v553-head.yml'
+      - 'ariadne/handoff/v516/head553/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  head:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build independent head and 26 gray views
+        run: python3 ariadne/handoff/v516/head553/build_head.py evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V553-independent-head-lab
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
