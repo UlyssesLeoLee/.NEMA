@@ -1,0 +1,28 @@
+name: Ariadne V610 female medical anatomy source inventory
+on:
+  workflow_dispatch:
+  push:
+    branches: [ariadne/v516-fidelity-handoff]
+    paths: ['.github/workflows/ariadne-v610-female-joint-anchors.yml']
+permissions:
+  contents: read
+jobs:
+  source-inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned female FE source
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          curl -fLsS --retry 1 --connect-timeout 15 --max-time 180 'https://zenodo.org/records/18338876/files/vivaplus-v2.0.2.zip?download=1' -o /tmp/viva.zip
+          echo '6aac5fe98d5ef577b404c9b888add451  /tmp/viva.zip' | md5sum -c -
+      - name: Inspect real model files
+        run: python ariadne/labs/v610/female_joint_anchors.py /tmp/viva.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V610-female-joint-anchors
+          path: evidence/
+          if-no-files-found: warn
