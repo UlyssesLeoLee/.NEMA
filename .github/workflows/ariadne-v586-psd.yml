@@ -1,0 +1,72 @@
+name: Ariadne V586 pose-space corrective and Blender readback
+on:
+  push:
+    branches: [ariadne/v516-fidelity-handoff]
+    paths:
+      - '.github/workflows/ariadne-v586-psd.yml'
+      - 'ariadne/handoff/v586/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-asset:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SOURCE_SHA: '1438ddc8b0e5d17d7c4310e3cd4a713d49461f8df519632f6900034c4a6a67cb'
+      SOLVER_SHA: '0c2a0028872a8c747282d2ba9f72cd25a7cf4a538c3c7279020ae4b5237c61df'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify authorized inputs
+        id: inputs
+        env:
+          SOURCE_URL: ${{ secrets.ARIADNE_V585_SOURCE_URL }}
+          SOLVER_URL: ${{ secrets.ARIADNE_V586_SOLVER_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence input solver
+          if [ -z "$SOURCE_URL" ] || [ -z "$SOLVER_URL" ]; then
+            printf '%s\n' '{"status":"BLOCKED_AUTHORIZED_EXACT_BYTES_MISSING","formal_react_credit":0,"release_allowed":false}' > evidence/status.json
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl -fLsS --retry 2 --max-time 300 "$SOURCE_URL" -o input/source.glb
+          curl -fLsS --retry 2 --max-time 120 "$SOLVER_URL" -o input/solver.zip
+          printf '%s  %s\n' "$SOURCE_SHA" input/source.glb | sha256sum -c -
+          printf '%s  %s\n' "$SOLVER_SHA" input/solver.zip | sha256sum -c -
+          unzip -q input/solver.zip -d solver
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+      - name: Execute actual solver
+        if: steps.inputs.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          pip install numpy==1.26.4 scipy==1.13.1
+          python solver/solver.py input/source.glb evidence/V586.glb evidence/audit.json
+          sha256sum evidence/V586.glb > evidence/sha256.txt
+      - name: Install verified Blender runtime
+        if: steps.inputs.outputs.ready == 'true'
+        run: |
+          curl -fLsS --retry 3 --max-time 420 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+          /tmp/blender/blender --version > evidence/blender-version.txt
+      - name: Blender GLB readback
+        if: steps.inputs.outputs.ready == 'true'
+        run: |
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python-expr "import bpy,json; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath='evidence/V586.glb'); info=[{'name':o.name,'vertices':len(o.data.vertices),'shape_keys':len(o.data.shape_keys.key_blocks) if o.data.shape_keys else 0} for o in bpy.data.objects if o.type=='MESH']; assert any(x['shape_keys']>=44 for x in info); open('evidence/blender-readback.json','w').write(json.dumps(info,indent=2))"
+          echo '{"status":"SAMPLED_ENGINEERING_READBACK_ONLY","formal_react_credit":0,"release_allowed":false}' > evidence/status.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V586-engineering-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Fail closed if input absent
+        if: steps.inputs.outputs.ready != 'true'
+        run: exit 1
