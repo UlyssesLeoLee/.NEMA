@@ -1,0 +1,42 @@
+name: Ariadne V605 independent native anatomy laboratory
+on:
+  workflow_dispatch:
+  push:
+    branches: [ariadne/v516-fidelity-handoff]
+    paths: ['.github/workflows/ariadne-v605-weight-comparison.yml']
+permissions:
+  contents: read
+jobs:
+  independent-native-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve exact public CC0 assets
+        run: |
+          set -euo pipefail
+          mkdir -p source evidence
+          base=https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+          curl -fLsS --retry 2 "$base/makehuman/data/3dobjs/base.obj" -o source/base.obj
+          curl -fLsS --retry 2 "$base/makehuman/data/targets/macrodetails/caucasian-female-young.target" -o source/female.target
+          curl -fLsS --retry 2 "$base/makehuman/data/rigs/default.mhskel" -o source/default.mhskel
+          curl -fLsS --retry 2 "$base/makehuman/data/rigs/default_weights.mhw" -o source/default_weights.mhw
+          curl -fLsS --retry 2 "$base/LICENSE.ASSETS.md" -o source/LICENSE.ASSETS.md
+          cp source/LICENSE.ASSETS.md evidence/
+      - name: Install pinned Blender
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 2 --max-time 420 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+      - name: Construct independent editable rig and GLB
+        run: |
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v605/weight_comparison.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V605-independent-weight-lab
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
