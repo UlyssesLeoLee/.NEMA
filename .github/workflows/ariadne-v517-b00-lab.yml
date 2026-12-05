@@ -1,0 +1,31 @@
+name: Ariadne V517 B00 CPU capability lab
+on:
+  push:
+    branches: [ariadne/v516-fidelity-handoff]
+    paths:
+      - 'ariadne/handoff/v516/lab/**'
+      - '.github/workflows/ariadne-v517-b00-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-inverse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy==1.26.4 scipy==1.13.1
+      - name: Execute numerical smoke test
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          mkdir -p evidence
+          python ariadne/handoff/v516/lab/b00_inverse_lab.py > evidence/B00_Synthetic_Audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B00-synthetic-audit-not-production
+          path: evidence/
