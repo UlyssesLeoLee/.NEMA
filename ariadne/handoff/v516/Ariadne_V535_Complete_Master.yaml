@@ -4861,7 +4861,7 @@ v535_reverse_design_contract:
     - Extend beyond the initial lower-face proof to chest and garment coupled deformation, grooming, skin and posture. Do not assert these extensions implemented by this checkpoint.
   current_capability:
     calibrated_renderer: IMPLEMENTED_NOT_YET_EXECUTION_VERIFIED
-    synthetic_inverse: IMPLEMENTED_REMOTE_RUN_NOT_YET_VERIFIED
+    synthetic_inverse: REMOTE_SYNTHETIC_TEST_STEP_PASSED
     target_image_generation_inside_actions: NOT_IMPLEMENTED
     automated_dense_correspondence_acquisition: NOT_IMPLEMENTED
     numerical_lower_face_application: IMPLEMENTED_NOT_VALIDATED_ON_ACTUAL_TARGETS
@@ -4874,3 +4874,20 @@ v535_reverse_design_contract:
   release_allowed: false
   current_verified_character: V534
   new_character_GLb: null
+
+v535_verified_ci:
+  run_id: 47473075515
+  job_id: 145526033823
+  conclusion: failure
+  synthetic_test_step: success
+  source_gate: BLOCKED_EXACT_V534_INPUT_UNAVAILABLE
+  blender_install_and_render: skipped
+  actual_inverse_application: skipped
+  evidence_upload: success
+  artifact_id: 15912667249
+  artifact_name: V535-reverse-evidence
+  artifact_bytes: 1559
+  artifact_content_not_retrieved: true
+  new_character_glb: null
+  formal_react_credit: 0
+  release_allowed: false
