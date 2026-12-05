@@ -1,0 +1,110 @@
+name: Ariadne V591 exact rig readback
+on:
+  workflow_dispatch:
+    inputs:
+      source_artifact_id:
+        description: "Authorized same-repository artifact containing exact V591 GLB (optional if private source URL configured)"
+        required: false
+        type: string
+  push:
+    branches: [ariadne/v516-fidelity-handoff]
+    paths:
+      - '.github/workflows/ariadne-v591-rig-readback.yml'
+      - 'ariadne/handoff/v591/audit_weights.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  blender-runtime-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Install and run pinned Blender without needing private input
+        run: |
+          set -euo pipefail
+          curl --proto '=https' -fLsS --retry 2 --max-time 420 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+          /tmp/blender/blender -b --python-exit-code 1 --python-expr "import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.mesh.primitive_cube_add(); assert len(bpy.context.object.data.vertices)==8; print('BLENDER_RUNTIME_ONLY_PASS')"
+          echo 'Runtime-only check: no Ariadne asset imported or validated.' >> "$GITHUB_STEP_SUMMARY"
+  input-preflight:
+    runs-on: ubuntu-24.04
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          SOURCE_URL: ${{ secrets.ARIADNE_V591_SOURCE_URL }}
+          ARTIFACT_ID: ${{ inputs.source_artifact_id }}
+        run: |
+          set -eu
+          mkdir -p evidence
+          if [ -n "$ARTIFACT_ID" ] || [ -n "$SOURCE_URL" ]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+            echo '{"status":"INPUT_LOCATOR_PROVIDED_HASH_NOT_YET_VERIFIED","release_allowed":false}' > evidence/preflight.json
+          else
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            echo '{"status":"BLOCKED_EXACT_V591_BYTES_MISSING","release_allowed":false}' > evidence/preflight.json
+            echo "::warning::Actual asset job skipped: supply source_artifact_id or ARIADNE_V591_SOURCE_URL."
+            echo "## BLOCKED: exact V591 asset not supplied. No rig validation ran." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V591-input-preflight
+          path: evidence/
+  actual-asset-readback:
+    needs: input-preflight
+    if: needs.input-preflight.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SOURCE_SHA: 'dfbf31c7b7873eb933845fae27817172bae865c1d89d1d707a4927e763a76b3c'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Retrieve authorized exact model
+        env:
+          SOURCE_URL: ${{ secrets.ARIADNE_V591_SOURCE_URL }}
+          ARTIFACT_ID: ${{ inputs.source_artifact_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p input evidence
+          if [ -n "$ARTIFACT_ID" ]; then
+            [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > input/archive.zip
+            python - <<'PY'
+          import zipfile,shutil
+          from pathlib import Path
+          with zipfile.ZipFile('input/archive.zip') as z:
+              matches=[n for n in z.namelist() if Path(n).name=='Ariadne_V591_Wrist_Pose_Corrective_Inspection.glb']
+              assert len(matches)==1, 'Exact V591 GLB must be present in artifact'
+              with z.open(matches[0]) as src, open('input/source.glb','wb') as dst: shutil.copyfileobj(src,dst)
+          PY
+          else
+            curl --proto '=https' -fLsS --retry 2 --max-time 300 "$SOURCE_URL" -o input/source.glb
+          fi
+          printf '%s  %s\n' "$SOURCE_SHA" input/source.glb | sha256sum -c -
+      - name: Whole-rig structural verification
+        run: |
+          pip install numpy==1.26.4
+          python ariadne/handoff/v591/audit_weights.py input/source.glb evidence/weight-readback.json
+      - name: Install pinned Blender
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 --max-time 420 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+      - name: Blender GLB import verification
+        run: |
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python-expr "import bpy,json; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath='input/source.glb'); ms=[{'name':o.name,'vertices':len(o.data.vertices),'shape_keys':len(o.data.shape_keys.key_blocks) if o.data.shape_keys else 0} for o in bpy.data.objects if o.type=='MESH']; assert any(x['shape_keys']>=45 for x in ms); open('evidence/blender-readback.json','w').write(json.dumps({'meshes':ms,'scope':'IMPORT_ONLY','release_allowed':False},indent=2))"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V591-actual-rig-readback
+          path: evidence/
+          if-no-files-found: warn
