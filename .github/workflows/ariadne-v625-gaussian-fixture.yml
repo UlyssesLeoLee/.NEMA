@@ -1,0 +1,29 @@
+name: Ariadne V625 native Gaussian surface fixture
+on:
+  workflow_dispatch:
+  push:
+    branches: [ariadne/v516-fidelity-handoff]
+    paths: ['.github/workflows/ariadne-v625-gaussian-fixture.yml']
+permissions:
+  contents: read
+jobs:
+  native-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Blender
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 2 --max-time 420 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+      - name: Test native animated surface
+        run: /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v625/gaussian_surface_fixture.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V625-native-gaussian-fixture
+          path: evidence/
+          if-no-files-found: warn
