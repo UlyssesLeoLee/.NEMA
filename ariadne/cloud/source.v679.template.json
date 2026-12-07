@@ -1,0 +1,10 @@
+{
+  "mode": "release",
+  "tag": "ariadne-v679-source",
+  "asset": "Ariadne_V679_Inspection_and_Rebuild_Contract.zip",
+  "glb_name": "Ariadne_V679_Active_Garment_Normal_Repair.glb",
+  "sha256": "6a69f14699a5b0500bd39de19234cb85c19ab281a669ff2db3a3fafb3beb7a60",
+  "archive_sha256": "4def712dc0f061f7c0380ba9d239b907759df255cc8f6a491933cadcc743ba94",
+  "glb_bytes": 355871796,
+  "archive_bytes": 147653824
+}
