@@ -1,0 +1,48 @@
+name: Ariadne V707 sculpt capability lab
+on:
+  push:
+    branches: [ariadne/v707-sculpt-capability]
+    paths:
+      - '.github/workflows/ariadne-v707-sculpt.yml'
+      - 'ariadne/labs/v707/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned Blender and inverse rendering dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p sculpt-evidence /tmp/blender
+          curl --proto '=https' -fLsS --retry 3 --max-time 420 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+          /tmp/blender/blender --version
+          python -m pip install mitsuba==3.9.0 cholespy==2.1.0 opencv-python-headless==4.11.0.86
+          python -m pip freeze > sculpt-evidence/python-lock.txt
+          python -c "import mitsuba as mi; mi.set_variant('llvm_ad_rgb'); print(mi.variant())"
+      - name: Native Blender multires and independent target fixture
+        run: /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v707/native.py
+      - name: Thirty real inverse geometry rounds
+        run: python ariadne/labs/v707/inverse.py
+      - name: Blender native roundtrip
+        run: /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v707/export.py
+      - name: Enforce independent capability gate
+        run: python -c "import json; a=json.load(open('sculpt-evidence/inverse-audit.json')); assert a['capability_pass'],a"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V707-sculpt-capability-evidence
+          path: sculpt-evidence/
+          if-no-files-found: warn
+          retention-days: 30
