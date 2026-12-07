@@ -28,9 +28,10 @@ jobs:
             measure/measure-underbust-circ-decr.target \
             macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions.target
           do
+            echo "Retrieving $path"
             curl --proto '=https' -fLsS --retry 3 --max-time 90 "$root/makehuman/data/targets/$path" -o "source/${path##*/}"
           done
-          curl --proto '=https' -fLsS --retry 3 "$root/makehuman/data/LICENSE.ASSETS.md" -o source/LICENSE.ASSETS.md
+          curl --proto '=https' -fLsS --retry 3 "$root/LICENSE.ASSETS.md" -o source/LICENSE.ASSETS.md
           (cd source; sha256sum *.target LICENSE.ASSETS.md > SHA256SUMS)
           echo 'makehumancommunity/makehuman a8bc2d54ff0ac92e78ff71431b1023eda42bf482' > source/PROVENANCE.txt
           python - <<'PY'
