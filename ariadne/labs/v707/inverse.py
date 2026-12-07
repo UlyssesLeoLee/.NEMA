@@ -8,7 +8,7 @@ mi.set_variant("llvm_ad_rgb")
 out=Path("sculpt-evidence")
 def sensor(a):
     a=math.radians(a)
-    return mi.load_dict(dict(type="perspective",fov=36,to_world=mi.ScalarTransform4f().look_at(origin=[4.5*math.cos(a),4.5*math.sin(a),1.1],target=[0,0,0],up=[0,0,1]),film=dict(type="hdrfilm",width=64,height=64,pixel_format="rgb",rfilter=dict(type="box")),sampler=dict(type="independent",sample_count=8)))
+    return mi.load_dict(dict(type="perspective",fov=36,to_world=mi.ScalarTransform4f().look_at(origin=[4.5*math.cos(a),4.5*math.sin(a),1.1],target=[0,0,0],up=[0,0,1]),film=dict(type="hdrfilm",width=64,height=64,pixel_format="rgb",sample_border=True,rfilter=dict(type="box")),sampler=dict(type="independent",sample_count=8)))
 sensors=[sensor(a) for a in (0,120,240,60)]
 def scene(name):
     return mi.load_dict({"type":"scene","integrator":{"type":"direct_projective","sppi":0},"emitter":{"type":"constant","radiance":{"type":"rgb","value":[1.,1.,1.]}},"shape":{"type":"ply","filename":str(out/name),"bsdf":{"type":"diffuse","reflectance":{"type":"rgb","value":[.32,.25,.19]}}}})
@@ -37,10 +37,12 @@ for it in range(30):
     for i in range(3):
         p["shape.vertex_positions"]=ls.from_differential(opt["u"]); p.update()
         image=mi.render(src,p,sensor=sensors[i],spp=8,seed=it+100)
-        loss=dr.mean(dr.abs(image-refs[i]))
+        loss=dr.mean(dr.abs(image-refs[i]).array)
+        loss_value=float(dr.detach(loss)[0])
+        assert math.isfinite(loss_value), "Non-finite differentiable loss"
         dr.backward(loss)
         opt.step()
-        losses.append(float(loss[0]))
+        losses.append(loss_value)
     assert np.isfinite(losses).all()
     log.append({"round":it+1,"training_losses":losses})
     (out/"progress.json").write_text(json.dumps(log,indent=2))
