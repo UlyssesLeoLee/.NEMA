@@ -1,0 +1,108 @@
+name: Ariadne V710 isolated head mechanism competition
+on:
+  push:
+    branches: [ariadne/v707-sculpt-capability]
+    paths:
+      - '.github/workflows/ariadne-v710-head.yml'
+      - 'ariadne/labs/v710/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          set -euo pipefail
+          mkdir -p source sculpt-evidence /tmp/blender
+          curl --proto '=https' -fLsS --retry 3 --max-time 420 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+          python -m pip install mitsuba==3.9.0 cholespy==2.1.0 numpy==2.4.6 opencv-python-headless==4.11.0.86
+          root=https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+          curl --proto '=https' -fLsS --retry 3 "$root/LICENSE.ASSETS.md" -o source/LICENSE.ASSETS.md
+          curl --proto '=https' -fLsS --retry 3 "$root/makehuman/data/3dobjs/base.obj" -o source/base.obj
+          for p in macrodetails/caucasian-female-young.target chin/chin-width-decr.target nose/nose-point-width-decr.target mouth/mouth-cupidsbow-incr.target mouth/mouth-angles-up.target chin/chin-bones-decr.target chin/chin-height-decr.target chin/chin-jaw-drop-decr.target nose/nose-scale-horiz-decr.target nose/nose-nostrils-width-decr.target nose/nose-point-up.target mouth/mouth-scale-vert-incr.target mouth/mouth-cupidsbow-width-incr.target mouth/mouth-dimples-out.target mouth/mouth-lowerlip-volume-incr.target mouth/mouth-trans-up.target; do
+            curl --proto '=https' -fLsS --retry 3 "$root/makehuman/data/targets/$p" -o "source/${p##*/}"
+          done
+          cp source/LICENSE.ASSETS.md sculpt-evidence/
+          (cd source; sha256sum * > ../sculpt-evidence/source-sha256.txt)
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v708/head.py
+          python ariadne/labs/v710/fixture.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V710-train-only
+          path: train/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V710-sealed-evaluation
+          path: sealed/
+          if-no-files-found: error
+  optimize:
+    needs: fixture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [basis, large_steps]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: V710-train-only
+          path: train
+      - run: |
+          python -m pip install mitsuba==3.9.0 cholespy==2.1.0 numpy==2.4.6
+          python ariadne/labs/v710/optimize.py ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V710-candidate-${{ matrix.mode }}
+          path: candidate/
+          if-no-files-found: warn
+  evaluate:
+    needs: [fixture, optimize]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: V710-train-only
+          path: train
+      - uses: actions/download-artifact@v4
+        with:
+          name: V710-sealed-evaluation
+          path: sealed
+      - uses: actions/download-artifact@v4
+        with:
+          name: V710-candidate-basis
+          path: candidates/basis
+      - uses: actions/download-artifact@v4
+        with:
+          name: V710-candidate-large_steps
+          path: candidates/large_steps
+      - run: |
+          python -m pip install mitsuba==3.9.0 cholespy==2.1.0 numpy==2.4.6 opencv-python-headless==4.11.0.86
+          python ariadne/labs/v710/evaluate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V710-independent-metrics
+          path: evaluation/
+          if-no-files-found: warn
+      - name: Enforce metric gate only; full capability remains unverified
+        run: python -c "import json; a=json.load(open('evaluation/metrics.json')); assert any(x['metric_gate'] for x in a.values()), a"
