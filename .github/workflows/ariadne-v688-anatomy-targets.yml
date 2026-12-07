@@ -1,0 +1,48 @@
+name: Ariadne pinned independent anatomy targets
+on:
+  push:
+    branches: [ariadne/v680-cloud-pipeline]
+    paths: ['.github/workflows/ariadne-v688-anatomy-targets.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Retrieve pinned adult human target assets
+        run: |
+          set -euo pipefail
+          mkdir -p source
+          root=https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+          for path in \
+            breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness.target \
+            breast/female-young-averagemuscle-averageweight-maxcup-maxfirmness.target \
+            breast/female-young-averagemuscle-averageweight-averagecup-maxfirmness.target \
+            breast/breast-point-decr.target \
+            breast/breast-dist-incr.target \
+            chin/chin-width-decr.target \
+            measure/measure-waist-circ-decr.target \
+            measure/measure-bust-circ-incr.target \
+            measure/measure-underbust-circ-decr.target \
+            macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions.target
+          do
+            curl --proto '=https' -fLsS --retry 3 --max-time 90 "$root/makehuman/data/targets/$path" -o "source/${path##*/}"
+          done
+          curl --proto '=https' -fLsS --retry 3 "$root/makehuman/data/LICENSE.ASSETS.md" -o source/LICENSE.ASSETS.md
+          (cd source; sha256sum *.target LICENSE.ASSETS.md > SHA256SUMS)
+          echo 'makehumancommunity/makehuman a8bc2d54ff0ac92e78ff71431b1023eda42bf482' > source/PROVENANCE.txt
+          python - <<'PY'
+          from pathlib import Path
+          for p in Path("source").glob("*.target"):
+              rows=[s.split() for s in p.read_text().splitlines() if s.strip() and not s.lstrip().startswith("#")]
+              assert rows and all(len(r)==4 and 0<=int(r[0])<20000 for r in rows),p
+              print(p.name,len(rows))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V688-pinned-adult-targets
+          path: source/
+          if-no-files-found: error
+          retention-days: 30
