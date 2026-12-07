@@ -1,0 +1,57 @@
+name: Ariadne V708 real topology head inverse lab
+on:
+  push:
+    branches: [ariadne/v707-sculpt-capability]
+    paths:
+      - '.github/workflows/ariadne-v708-head.yml'
+      - 'ariadne/labs/v708/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  head-capability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install verified runtime
+        run: |
+          set -euo pipefail
+          mkdir -p sculpt-evidence /tmp/blender source
+          curl --proto '=https' -fLsS --retry 3 --max-time 420 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+          python -m pip install mitsuba==3.9.0 cholespy==2.1.0 opencv-python-headless==4.11.0.86 numpy==2.4.6
+          python -m pip freeze > sculpt-evidence/python-lock.txt
+      - name: Retrieve independent licensed adult topology and morphs
+        run: |
+          set -euo pipefail
+          root=https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+          curl --proto '=https' -fLsS --retry 3 "$root/LICENSE.ASSETS.md" -o source/LICENSE.ASSETS.md
+          curl --proto '=https' -fLsS --retry 3 "$root/makehuman/data/3dobjs/base.obj" -o source/base.obj
+          for p in macrodetails/caucasian-female-young.target chin/chin-width-decr.target nose/nose-point-width-decr.target mouth/mouth-cupidsbow-incr.target mouth/mouth-angles-up.target; do
+            curl --proto '=https' -fLsS --retry 3 "$root/makehuman/data/targets/$p" -o "source/${p##*/}"
+          done
+          cp source/LICENSE.ASSETS.md sculpt-evidence/
+          (cd source; sha256sum * > ../sculpt-evidence/source-sha256.txt)
+      - name: Build native adult head fixture
+        run: /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v708/head.py
+      - name: Thirty inverse rounds with two held-out cameras
+        run: python ariadne/labs/v708/inverse.py
+      - name: Blender export and readback
+        run: /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v707/export.py
+      - name: Enforce unchanged geometry gate plus local feature gate
+        run: python -c "import json; a=json.load(open('sculpt-evidence/inverse-audit.json')); assert a['capability_pass'],a"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V708-head-capability-evidence
+          path: sculpt-evidence/
+          if-no-files-found: warn
+          retention-days: 30
