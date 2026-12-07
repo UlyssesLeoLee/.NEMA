@@ -1,0 +1,114 @@
+name: Ariadne cloud source bridge
+on:
+  push:
+    branches: [ariadne/v680-cloud-pipeline]
+    paths:
+      - '.github/workflows/ariadne-cloud.yml'
+      - 'ariadne/cloud/source.json'
+      - 'ariadne/cloud/native_readback.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ariadne-cloud-bridge
+  cancel-in-progress: false
+jobs:
+  source-bridge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve and verify source
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p input evidence
+          if [ ! -f ariadne/cloud/source.json ]; then
+            echo '{"status":"BLOCKED_SOURCE_NOT_PUBLISHED","release_allowed":false,"formal_react_credit":0}' > evidence/preflight.json
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Source manifest absent. No model imported."
+            exit 0
+          fi
+          python - <<'PY'
+          import json, re, subprocess, zipfile, shutil, hashlib, struct
+          from pathlib import Path
+          cfg=json.loads(Path("ariadne/cloud/source.json").read_text())
+          expected=cfg["sha256"]
+          assert re.fullmatch("[a-f0-9]{64}",expected)
+          member=cfg["glb_name"]
+          assert Path(member).name==member and member.endswith(".glb")
+          mode=cfg["mode"]
+          if mode=="release":
+              tag,asset=cfg["tag"],cfg["asset"]
+              assert re.fullmatch("[A-Za-z0-9._-]+",tag)
+              assert re.fullmatch("[A-Za-z0-9._-]+",asset)
+              subprocess.run(["gh","release","download",tag,"--repo","UlyssesLeoLee/.NEMA","--pattern",asset,"--dir","input"],check=True)
+              archive=Path("input")/asset
+          elif mode=="artifact":
+              aid=str(cfg["artifact_id"])
+              assert re.fullmatch("[0-9]+",aid)
+              archive=Path("input/archive.zip")
+              with archive.open("wb") as f:
+                  subprocess.run(["gh","api",f"repos/UlyssesLeoLee/.NEMA/actions/artifacts/{aid}/zip"],stdout=f,check=True)
+          else: raise ValueError("Invalid source mode")
+          dst=Path("input/source.glb")
+          if archive.suffix==".glb":
+              shutil.copyfile(archive,dst)
+          else:
+              with zipfile.ZipFile(archive) as z:
+                  members=[n for n in z.namelist() if Path(n).name==member]
+                  assert len(members)==1,"Exact source GLB not found"
+                  with z.open(members[0]) as src,dst.open("wb") as d: shutil.copyfileobj(src,d)
+          h=hashlib.sha256()
+          with dst.open("rb") as f:
+              magic,version,length=struct.unpack("<III",f.read(12))
+              assert (magic,version,length)==(0x46546c67,2,dst.stat().st_size)
+              f.seek(0)
+              for b in iter(lambda:f.read(8*1024*1024),b""): h.update(b)
+          assert h.hexdigest()==expected,"Exact input SHA256 mismatch"
+          Path("evidence/preflight.json").write_text(json.dumps(dict(status="EXACT_SOURCE_VERIFIED",sha256=expected,bytes=dst.stat().st_size,release_allowed=False)))
+          PY
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Install pinned Blender
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          curl --proto '=https' -fLsS --retry 3 --max-time 420 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+      - name: Native import and diagnostic renders
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/cloud/native_readback.py
+      - name: OpenCV diagnostic contour extraction
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          python -m pip install opencv-python-headless==4.11.0.86
+          python - <<'PY'
+          import cv2,json
+          from pathlib import Path
+          records=[]
+          for p in sorted(Path("evidence").glob("az*.png")):
+              img=cv2.imread(str(p))
+              assert img is not None
+              edges=cv2.Canny(cv2.cvtColor(img,cv2.COLOR_BGR2GRAY),60,160)
+              cv2.imwrite(str(p.with_name(p.stem+"_edges.png")),edges)
+              records.append(dict(view=p.name,edge_pixels=int((edges>0).sum())))
+          assert len(records)==6
+          Path("evidence/opencv-diagnostics.json").write_text(json.dumps(dict(scope="RENDER_EDGE_EXTRACTION_ONLY",views=records,formal_react_credit=0,release_allowed=False)))
+          PY
+      - name: Preserve exact GLB for subsequent iterations
+        if: steps.source.outputs.ready == 'true'
+        run: cp input/source.glb evidence/source.glb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Ariadne-cloud-bridge-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
