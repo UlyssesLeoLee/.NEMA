@@ -1,0 +1,56 @@
+name: Ariadne V758 exact-source Cycles
+on:
+  push:
+    branches: [ariadne/v758-cycles]
+    paths:
+      - ariadne/assets/V758_Refined_NOT_FINAL.glb
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: Authorized HTTPS download of exact V758 GLB (optional if LFS asset is present)
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  cycles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Verify exact V758 source
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p native-evidence
+          if [[ -n "$SOURCE_URL" ]]; then
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 --max-time 900 "$SOURCE_URL" -o /tmp/ariadne.glb
+          else
+            cp ariadne/assets/V758_Refined_NOT_FINAL.glb /tmp/ariadne.glb
+          fi
+          echo '9897446669f321c09090d89501b33078b960f491200ce4ab5868c1f90b2c8538  /tmp/ariadne.glb' | sha256sum -c - | tee native-evidence/source-check.txt
+      - name: Install pinned Blender 4.5.3 (V707 runtime)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/blender
+          curl --proto '=https' -fLsS --retry 3 --max-time 600 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+          /tmp/blender/blender --version | tee native-evidence/blender-version.txt
+      - name: Render exact V758 model with native Cycles
+        run: |
+          set -euo pipefail
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v758/cycles_render.py -- /tmp/ariadne.glb native-evidence 2>&1 | tee native-evidence/render.log
+      - name: Verify eight images and completion manifest
+        run: |
+          python3 -c 'import json,pathlib; p=pathlib.Path("native-evidence"); a=json.loads((p/"native_audit.json").read_text()); assert a["status"]=="RENDER_COMPLETE_NOT_ART_APPROVED" and len(a["renders"])==8 and all((p/r["file"]).is_file() for r in a["renders"]) and (p/"V758_Cycles_Inspection.blend").is_file()'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V758-Cycles-evidence
+          path: native-evidence/
+          retention-days: 14
+          if-no-files-found: warn
