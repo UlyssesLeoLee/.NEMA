@@ -10,9 +10,13 @@ on:
         options: [prepare, refine]
         required: true
       artifact_id:
-        description: Authorized ZIP artifact with source.glb and reference.png; refine also needs baseline.png and marks.json
+        description: Existing authorized Actions artifact ID (choose exactly one input source)
         type: string
-        required: true
+        required: false
+      release_tag:
+        description: Explicitly authorized release tag containing ariadne-v814-input.zip (public repo; do not use for confidential assets)
+        type: string
+        required: false
 permissions:
   contents: read
   actions: read
@@ -55,6 +59,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       ARTIFACT_ID: ${{ inputs.artifact_id }}
       MODE: ${{ inputs.mode }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -65,8 +70,16 @@ jobs:
           set -euo pipefail
           mkdir -p evidence input
           echo '{"status":"IN_PROGRESS","release_allowed":false}' > evidence/state.json
-          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > /tmp/input.zip
+          if [ -n "$ARTIFACT_ID" ] && [ -z "$RELEASE_TAG" ]; then
+            [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > /tmp/input.zip
+          elif [ -z "$ARTIFACT_ID" ] && [ -n "$RELEASE_TAG" ]; then
+            [[ "$RELEASE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$ ]]
+            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern ariadne-v814-input.zip --output /tmp/input.zip
+          else
+            echo "::error::Provide exactly one explicitly authorized input source"
+            exit 1
+          fi
           python - <<'PY'
           import hashlib,zipfile,shutil,os
           from pathlib import Path
