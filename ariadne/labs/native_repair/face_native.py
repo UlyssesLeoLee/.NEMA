@@ -119,32 +119,62 @@ def solve(o,reg,solver,out,fixture=False):
             by.setdefault(az,[]).append(float(e@e))
         return {str(k):float(np.sqrt(np.mean(v))) for k,v in by.items()}
     initial=loss(before)
-    for s in [1.,.5,.25,.125,.0625]:
-        try:q=quality(before,before+pred*s,tri)
-        except RuntimeError:continue
-        after=loss(before+pred*s)
-        if all(after[k]<initial[k]*.99 for k in initial):break
-    else:raise RuntimeError("no admissible two-view ARAP candidate")
-    # Attachments are not silently treated as solved. Only transfer the shared displacement
-    # to known cosmetic meshes after nearest body surface correspondence; reject bad transfers.
-    attachments=[]
+    attachment_data=[]
     if not fixture:
         for ob in bpy.context.scene.objects:
             if ob==o or ob.type!="MESH":continue
             name=(ob.name+" "+ob.data.name).lower()
             if not any(k in name for k in ["lash fibers","upper lashes","aperture eyeliner","brow hair"]):continue
             v,A=jacobian(ob);ob.data.calc_loop_triangles();it=np.array([list(t.vertices) for t in ob.data.loop_triangles],int)
-            dw=np.zeros_like(v)
+            desired=np.zeros_like(v);distance=np.full(len(v),.02)
             for j,p in enumerate(v):
                 co,n,idx,dist=tree.find_nearest(Vector(p),.020)
                 if co is None:continue
                 ids=tri[idx];a,b,c=before[ids];bc=np.linalg.lstsq(np.column_stack([b-a,c-a]),np.array(co)-a,rcond=None)[0];bc=np.r_[1-bc.sum(),bc]
-                dw[j]=(pred[ids]*bc[:,None]).sum(0)*s
+                desired[j]=(pred[ids]*bc[:,None]).sum(0);distance[j]=dist
+            if not (np.linalg.norm(desired,axis=1)>1e-9).any():continue
+            parent=np.arange(len(v))
+            def root(i):
+                while parent[i]!=i:
+                    parent[i]=parent[parent[i]];i=parent[i]
+                return i
+            for e in ob.data.edges:
+                a,b=map(int,e.vertices);a,b=root(a),root(b)
+                if a!=b:parent[b]=a
+            groups={}
+            for i in range(len(v)):groups.setdefault(root(i),[]).append(i)
+            attachment_data.append((ob,v,A,it,desired,distance,list(groups.values())))
+    for s in [1.,.5,.25,.125,.0625]:
+        try:q=quality(before,before+pred*s,tri)
+        except RuntimeError:continue
+        after=loss(before+pred*s)
+        if not all(after[k]<initial[k]*.99 for k in initial):continue
+        attachments=[];attach_ok=True
+        for ob,v,A,it,desired,distance,groups in attachment_data:
+            raw=desired*s;dw=raw.copy()
+            for group in groups:
+                idx=np.array(group,int);x=v[idx];y=x+raw[idx]
+                weights=1/np.maximum(distance[idx],.0004);weights/=weights.sum()
+                cx=(x*weights[:,None]).sum(0);cy=(y*weights[:,None]).sum(0)
+                cov=((x-cx)*weights[:,None]).T@(y-cy)
+                U,_,Vt=np.linalg.svd(cov);R=Vt.T@U.T
+                if np.linalg.det(R)<0:Vt[-1]*=-1;R=Vt.T@U.T
+                if len(idx)<3 or np.linalg.norm(cov)<1e-14:R=np.eye(3)
+                dw[idx]=(x-cx)@R.T+cy-x
+            mismatch=float(np.max(np.linalg.norm(dw-raw,axis=1)))
+            if mismatch>.0012:attach_ok=False;print("attachment correspondence rollback",ob.name,s,mismatch,flush=True);break
             active_a=np.linalg.norm(dw,axis=1)>1e-9
             if not active_a.any():continue
-            ld=np.zeros_like(dw);ld[active_a]=np.linalg.solve(A[active_a],dw[active_a,:,None])[:,:,0]
-            if np.linalg.norm(ld,axis=1).max()>.009:raise RuntimeError("cosmetic transfer exceeded step")
-            quality(v,v+dw,it);attachments.append((ob,ld,v,it))
+            ld=np.zeros_like(dw)
+            try:
+                ld[active_a]=np.linalg.solve(A[active_a],dw[active_a,:,None])[:,:,0]
+                if np.linalg.norm(ld,axis=1).max()>.009:raise RuntimeError("cosmetic transfer exceeded step")
+                quality(v,v+dw,it)
+            except (RuntimeError,np.linalg.LinAlgError) as exc:
+                attach_ok=False;print("attachment quality rollback",ob.name,s,str(exc),flush=True);break
+            attachments.append((ob,ld,v,it))
+        if attach_ok:break
+    else:raise RuntimeError("no admissible joint body-and-attachment ARAP candidate")
     apply_delta(o,delta*s)
     actual=coords(o);q=quality(before,actual,tri);end=loss(actual)
     if not all(end[k]<initial[k]*.99 for k in initial):raise RuntimeError("native applied coordinates lost projection gain")
