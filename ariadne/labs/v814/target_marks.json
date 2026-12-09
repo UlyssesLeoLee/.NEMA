@@ -1,0 +1,93 @@
+{
+  "reference_sha256": "315fd3333339d620fa9a6946bfcef1747ee79747424adab7bb5b674ff5eeb26f",
+  "width": 1448,
+  "height": 1086,
+  "view": "front",
+  "source_resolution_note": "manual marks sampled from exact approved triptych; pupil separation 34 px, coarse fitting only",
+  "anchors": [
+    "pupil.L",
+    "pupil.R"
+  ],
+  "points": {
+    "pupil.L": [
+      272,
+      77
+    ],
+    "pupil.R": [
+      306,
+      77
+    ],
+    "outer.L": [
+      261,
+      75
+    ],
+    "inner.L": [
+      279,
+      79
+    ],
+    "upper.L": [
+      272,
+      74
+    ],
+    "lower.L": [
+      272,
+      80
+    ],
+    "inner.R": [
+      299,
+      79
+    ],
+    "outer.R": [
+      317,
+      75
+    ],
+    "upper.R": [
+      306,
+      73
+    ],
+    "lower.R": [
+      306,
+      80
+    ],
+    "nose_tip": [
+      291,
+      88
+    ],
+    "ala.L": [
+      286,
+      93
+    ],
+    "ala.R": [
+      295,
+      93
+    ],
+    "mouth.L": [
+      280,
+      107
+    ],
+    "mouth.R": [
+      301,
+      107
+    ],
+    "cupid": [
+      290,
+      103
+    ],
+    "lower_lip": [
+      291,
+      112
+    ],
+    "chin": [
+      291,
+      125
+    ],
+    "jaw.L": [
+      264,
+      115
+    ],
+    "jaw.R": [
+      316,
+      115
+    ]
+  }
+}

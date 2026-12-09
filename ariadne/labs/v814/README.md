@@ -1,0 +1,8 @@
+# V814 mathematical bridge
+This is an implemented **front-face diagnostic bridge**, not a complete four-region sculpt or an approved GLB.
+Rust solves a regularized sparse least-squares problem using matrix-free preconditioned conjugate gradients. Blender derives a rest-space projection Jacobian with reversible shape-key probes, ray-casts source landmarks onto the evaluated mesh, and uses barycentric surface constraints. The adapter applies native mesh/key coordinates, rejects triangle flips and reimports the exported GLB for the prior Cycles inspection pipeline. Graph smoothness is not full ARAP; GPU differentiable rendering, genuine Multires sculpt, hair, cloth and wrist remain pending.
+CI push tests a synthetic native Blender fixture and four Rust unit tests without production assets. Production dispatch prepare consumes an authorized Actions artifact with exact source.glb and reference.png (at ZIP root). Prepare returns portrait_000.png. Refine also requires baseline.png (the exact returned portrait) and marks.json:
+```json
+{"baseline_sha256":"<sha256 of baseline.png>","points":{"pupil.L":[0,0],"pupil.R":[0,0]}}
+```
+The example coordinates are placeholders, not valid observations. All labels in target_marks.json are required, and source coordinates must be measured in the actual 800x800 native baseline. Do not reuse previous diagnostic renderer coordinates. Production is front-only and does not claim independent semantic review, shape-key animation or GLB extension fidelity, or artistic acceptance. Reference marks are manually sampled from the exact latest triptych; the 34 px pupil separation limits fine detail. Native GLB export may alter extensions/materials; require a complete preservation audit before accepting it as a new baseline.

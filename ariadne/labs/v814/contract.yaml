@@ -1,0 +1,34 @@
+contract:
+  project: .NEMA Ariadne
+  version: V814-math-bridge
+  status: DIAGNOSTIC_BRIDGE_IMPLEMENTATION
+authority:
+  current_approved_three_view_only: true
+  reference_sha256: 315fd3333339d620fa9a6946bfcef1747ee79747424adab7bb5b674ff5eeb26f
+  immutable_source_sha256: 6b0cc3ed76f96f2104233ede6bd08a15b265b1ee56bae8b7e7414fe503aac090
+  standard_human_base: preserve_and_freely_deform
+  historical_instructions: inert
+  final_release_allowed: false
+pipeline:
+  perception: OpenCV verified image registration and optical flow
+  bridge:
+    current: matrix_free_regularized_projection_least_squares_PCG_in_Rust
+    input: calibrated_camera_surface_barycentric_constraints
+    output: rest_space_displacement_mm
+    constraints: [topology_identity, finite_values, step_cap, boundary_pins]
+    planned: [ARAP_local_global, multi_view, differentiable_GPU_renderer, SDF]
+  blender:
+    current: native_mesh_and_shape_key_coordinate_update
+    validate: [evaluated_topology, triangle_area_and_orientation, shape_key_names]
+    planned: [multires_sculpt, geometry_nodes_groom, cloth_simulation, constrained_IK]
+  render: pinned_Blender_4_5_3_Cycles_CPU
+  acceptance:
+    require_baseline_and_candidate_same_camera: true
+    require_actual_reimported_GLB: true
+    require_target_residual_drop: true
+    require_user_art_approval: true
+    optical_flow_is_not_independent_semantic_review: true
+    front_only_is_not_multi_view: true
+  input_blocker:
+    missing_authorized_artifact: fail_production
+    independent_fixture_test: allowed

@@ -1,0 +1,125 @@
+name: Ariadne V814 Rust-Blender bridge
+on:
+  push:
+    branches: [ariadne/v814-math-bridge]
+    paths: ['ariadne/labs/v814/**', '.github/workflows/ariadne-v814.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [prepare, refine]
+        required: true
+      artifact_id:
+        description: Authorized ZIP artifact with source.glb and reference.png; refine also needs baseline.png and marks.json
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bridge-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust solver tests
+        working-directory: ariadne/labs/v814
+        run: cargo test --offline && cargo build --offline --release
+      - name: Install pinned Blender
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+      - name: Native Blender fixture
+        run: |
+          mkdir -p evidence
+          /tmp/blender/blender -b -t 2 --python-exit-code 1 --python ariadne/labs/v814/blender_bridge.py -- fixture "$PWD/ariadne/labs/v814/target/release/ariadne_math_bridge" "$PWD/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V814-fixture-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: warn
+  production:
+    if: github.event_name == 'workflow_dispatch'
+    needs: bridge-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARTIFACT_ID: ${{ inputs.artifact_id }}
+      MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Authorized input validation
+        run: |
+          set -euo pipefail
+          mkdir -p evidence input
+          echo '{"status":"IN_PROGRESS","release_allowed":false}' > evidence/state.json
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > /tmp/input.zip
+          python - <<'PY'
+          import hashlib,zipfile,shutil,os
+          from pathlib import Path
+          names=['source.glb','reference.png']
+          if os.environ['MODE']=='refine':names+=['baseline.png','marks.json']
+          with zipfile.ZipFile('/tmp/input.zip') as z:
+              for name in names:
+                  i=z.getinfo(name)
+                  assert i.file_size<=1_200_000_000
+                  with z.open(i) as r,open(Path('input')/name,'wb') as w:shutil.copyfileobj(r,w,8*1024*1024)
+          for name,digest in [('source.glb','6b0cc3ed76f96f2104233ede6bd08a15b265b1ee56bae8b7e7414fe503aac090'),('reference.png','315fd3333339d620fa9a6946bfcef1747ee79747424adab7bb5b674ff5eeb26f')]:
+              with open(Path('input')/name,'rb') as f:assert hashlib.file_digest(f,'sha256').hexdigest()==digest,name
+          PY
+      - name: Install runtime
+        run: |
+          set -euo pipefail
+          python -m pip install numpy==2.2.6 opencv-python-headless==4.12.0.88
+          cargo build --offline --release --manifest-path ariadne/labs/v814/Cargo.toml
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+      - name: Native same-camera baseline
+        run: |
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v812/render.py -- input/source.glb evidence/baseline 6b0cc3ed76f96f2104233ede6bd08a15b265b1ee56bae8b7e7414fe503aac090
+          if [ "$MODE" = prepare ]; then
+            echo '{"status":"BASELINE_READY_FOR_MARKS","release_allowed":false}' > evidence/state.json
+          fi
+      - name: Register source marks and run Rust native edit
+        if: inputs.mode == 'refine'
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import cv2,numpy as np
+          a=cv2.imread('input/baseline.png');b=cv2.imread('evidence/baseline/portrait_000.png')
+          assert a is not None and b is not None and a.shape==b.shape
+          assert np.mean(cv2.absdiff(a,b))<=1.,'baseline render mismatch'
+          PY
+          python ariadne/labs/v814/register.py input/reference.png input/baseline.png input/marks.json ariadne/labs/v814/target_marks.json evidence/registration.json
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v814/blender_bridge.py -- production input/source.glb evidence/registration.json "$PWD/ariadne/labs/v814/target/release/ariadne_math_bridge" build
+          cp build/geometry.json evidence/
+      - name: Reimport actual candidate and verify target residual
+        if: inputs.mode == 'refine'
+        run: |
+          set -euo pipefail
+          hash=$(sha256sum build/candidate.glb | cut -d' ' -f1)
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v812/render.py -- build/candidate.glb evidence/candidate "$hash"
+          python ariadne/labs/v814/verify.py evidence/registration.json evidence/baseline/portrait_000.png evidence/candidate/portrait_000.png evidence/metrics.json
+          cp build/candidate.glb evidence/
+          echo '{"status":"FRONTAL_DIAGNOSTIC_ONLY","release_allowed":false}' > evidence/state.json
+      - name: Failure state
+        if: failure()
+        run: mkdir -p evidence; echo '{"status":"FAILED_OR_BLOCKED","release_allowed":false}' > evidence/state.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V814-production-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
