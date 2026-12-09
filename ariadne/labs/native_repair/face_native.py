@@ -5,6 +5,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 ROOT=Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT))
 sys.path.insert(0,str(ROOT.parent/"v814"))
 from blender_bridge import coords,jacobian,apply_delta,quality,get_key
 from native_hair import sha,SRC_SHA
