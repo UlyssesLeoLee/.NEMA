@@ -1,0 +1,36 @@
+name: Ariadne verified native execution kit
+on:
+  push:
+    branches: [ariadne/native-production-repair]
+    paths: ['.github/workflows/ariadne-native-kit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export-kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test real ARAP solver
+        run: |
+          set -euo pipefail
+          cargo test --offline --manifest-path ariadne/labs/native_repair/Cargo.toml
+          cargo build --offline --release --manifest-path ariadne/labs/native_repair/Cargo.toml
+      - name: Build hash-locked portable execution kit
+        run: |
+          set -euo pipefail
+          mkdir -p kit/ariadne/labs/{native_repair,v814,v812} kit/bin
+          cp ariadne/labs/native_repair/*.py ariadne/labs/native_repair/*.json ariadne/labs/native_repair/contract.yaml kit/ariadne/labs/native_repair/
+          cp ariadne/labs/v814/blender_bridge.py kit/ariadne/labs/v814/
+          cp ariadne/labs/v812/render.py kit/ariadne/labs/v812/
+          cp ariadne/labs/native_repair/target/release/ariadne_arap kit/bin/
+          echo "$GITHUB_SHA" > kit/commit.txt
+          cd kit
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ariadne-native-execution-kit-${{ github.run_id }}
+          path: kit/
+          retention-days: 14
+          if-no-files-found: error
