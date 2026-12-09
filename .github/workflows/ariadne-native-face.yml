@@ -1,0 +1,135 @@
+name: Ariadne native two-view face and 2.5D bridge
+on:
+  push:
+    branches: [ariadne/native-production-repair]
+    paths: ['ariadne/labs/native_repair/**','.github/workflows/ariadne-native-face.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        required: true
+        type: choice
+        options: [prepare, refine]
+      artifact_id:
+        required: false
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: ARAP and image registration
+        working-directory: ariadne/labs/native_repair
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/evidence"
+          python3 -m venv /tmp/ariadne-cv
+          /tmp/ariadne-cv/bin/pip install numpy==2.2.6 opencv-python-headless==4.12.0.88
+          /tmp/ariadne-cv/bin/python test_register.py
+          cargo test --offline
+          cargo build --release --offline
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/blender-native-repair.tar.xz
+          key: blender-4.5.3-linux-x64-975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
+      - name: Pinned Blender
+        run: |
+          set -euo pipefail
+          a=/tmp/blender-native-repair.tar.xz
+          if [ ! -f "$a" ]; then
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 https://mirror.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o "$a" || curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o "$a"
+          fi
+          echo "975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  $a" | sha256sum -c -
+          mkdir -p /tmp/blender; tar -xJf "$a" --strip-components=1 -C /tmp/blender
+      - name: Native multiview surface fixture and EXR passes
+        run: |
+          set -euo pipefail
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/native_repair/face_native.py -- fixture "$PWD/ariadne/labs/native_repair/target/release/ariadne_arap" "$PWD/evidence" | tee evidence/native.log
+          test -s evidence/native_face_geometry.json
+          test -s evidence/fixture_passes/front.exr
+          test -s evidence/fixture_passes/side.exr
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-face-capability-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+  face-production:
+    if: github.event_name == 'workflow_dispatch'
+    needs: capability
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARTIFACT_ID: ${{ inputs.artifact_id }}
+      INPUT_URL: ${{ secrets.ARIADNE_NATIVE_INPUT_URL }}
+      MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exact authorized input
+        run: |
+          set -euo pipefail
+          mkdir -p evidence input
+          if [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > /tmp/input.zip
+          elif [ -n "$INPUT_URL" ]; then
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 "$INPUT_URL" -o /tmp/input.zip
+          else
+            echo "::error::Exact source/reference archive missing"; exit 1
+          fi
+          python3 ariadne/labs/native_repair/stage.py /tmp/input.zip input
+          if [ "$MODE" = refine ]; then
+            python3 - <<'PY'
+          import zipfile,shutil
+          from pathlib import Path
+          with zipfile.ZipFile('/tmp/input.zip') as z:
+              for name in ['marks.json','baseline/front.png','baseline/side.png']:
+                  i=z.getinfo(name);assert i.file_size<=16_000_000
+                  p=Path('input')/name;p.parent.mkdir(parents=True,exist_ok=True)
+                  with z.open(i) as r,p.open('wb') as w:shutil.copyfileobj(r,w)
+          PY
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/blender-native-repair.tar.xz
+          key: blender-4.5.3-linux-x64-975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
+      - name: Native runtime
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/ariadne-cv
+          /tmp/ariadne-cv/bin/pip install numpy==2.2.6 opencv-python-headless==4.12.0.88
+          cargo build --release --offline --manifest-path ariadne/labs/native_repair/Cargo.toml
+          a=/tmp/blender-native-repair.tar.xz
+          if [ ! -f "$a" ]; then
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 https://mirror.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o "$a" || curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o "$a"
+          fi
+          echo "975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  $a" | sha256sum -c -
+          mkdir -p /tmp/blender; tar -xJf "$a" --strip-components=1 -C /tmp/blender
+      - name: Actual source RGB depth normal and ID passes
+        run: |
+          set -euo pipefail
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/native_repair/face_native.py -- prepare input/source.glb evidence/baseline
+          echo '{"status":"BASELINE_READY_FOR_NATIVE_MARKS","release_allowed":false}' > evidence/state.json
+      - name: Calibrated native two-view ARAP candidate and reimport
+        if: inputs.mode == 'refine'
+        run: |
+          set -euo pipefail
+          root=ariadne/labs/native_repair
+          /tmp/ariadne-cv/bin/python "$root/register_multiview.py" input/reference.png input/baseline evidence/baseline input/marks.json "$root/target_multiview.json" evidence/registration.json
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python "$root/face_native.py" -- refine input/source.glb evidence/registration.json "$PWD/$root/target/release/ariadne_arap" evidence/build
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python "$root/face_native.py" -- render_candidate evidence/build/native_face_NOT_FINAL.glb evidence/candidate
+          /tmp/ariadne-cv/bin/python "$root/verify_multiview.py" evidence/registration.json evidence/baseline evidence/candidate evidence/feedback.json
+          echo '{"status":"COARSE_TWO_VIEW_DIAGNOSTIC_ONLY","release_allowed":false}' > evidence/state.json
+      - name: Record explicit failure
+        if: failure()
+        run: mkdir -p evidence; echo '{"status":"PRODUCTION_FAILED_OR_BLOCKED","release_allowed":false}' > evidence/state.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-face-production-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
