@@ -1,0 +1,97 @@
+name: Ariadne V808 clean reconstruction and native comparison
+on:
+  push:
+    branches: [ariadne/v808-clean-reconstruction]
+    paths:
+      - '.github/workflows/ariadne-v808-clean.yml'
+      - 'ariadne/labs/v808/**'
+  workflow_dispatch:
+    inputs:
+      source_artifact_id:
+        description: Existing authorized Actions artifact containing the exact V807 GLB or ZIP
+        required: false
+        type: string
+      recipe_artifact_id:
+        description: Existing authorized Actions artifact containing the pinned V808 rebuild script or ZIP
+        required: false
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ariadne-v808-clean
+  cancel-in-progress: false
+jobs:
+  reconstruct_and_compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_ARTIFACT_ID: ${{ inputs.source_artifact_id }}
+      RECIPE_ARTIFACT_ID: ${{ inputs.recipe_artifact_id }}
+      SOURCE_URL: ${{ secrets.ARIADNE_V808_SOURCE_URL }}
+      RECIPE_URL: ${{ secrets.ARIADNE_V808_RECIPE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Initialize evidence
+        run: |
+          mkdir -p evidence input build
+          printf '%s\n' '{"status":"IN_PROGRESS","release_allowed":false}' > evidence/run_state.json
+      - name: Install pinned numerical runtime
+        run: python -m pip install numpy==2.3.5 scipy==1.17.0 opencv-python-headless==4.13.0.92 PyYAML==6.0.3
+      - name: Resolve exact source and trusted reconstruction code (fail closed)
+        run: python ariadne/labs/v808/prepare.py
+      - name: Reconstruct real candidate, not merely a report
+        run: |
+          set -euo pipefail
+          python input/V808_rebuild_groom.py input/source.glb build 2>&1 | tee evidence/reconstruction.log
+          python ariadne/labs/v808/verify_candidate.py
+      - name: Install pinned Blender 4.5.3
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 --max-time 600 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+          /tmp/blender/blender --version | tee evidence/blender-version.txt
+      - name: Native baseline and candidate rendering, fixed cameras
+        run: |
+          set -euo pipefail
+          candidate=build/Ariadne_V808_Coherent_Groom_NOT_FINAL.glb
+          source_sha=$(sha256sum input/source.glb | cut -d' ' -f1)
+          candidate_sha=$(sha256sum "$candidate" | cut -d' ' -f1)
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v808/render.py -- input/source.glb evidence/baseline "$source_sha" 2>&1 | tee evidence/baseline.log
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v808/render.py -- "$candidate" evidence/candidate "$candidate_sha" 2>&1 | tee evidence/candidate.log
+      - name: Verify actual image evidence using OpenCV
+        run: python ariadne/labs/v808/compare.py
+      - name: Pack complete verified diagnostic model
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile
+          p=Path('build/Ariadne_V808_Coherent_Groom_NOT_FINAL.glb')
+          with zipfile.ZipFile('evidence/Ariadne_V808_NOT_FINAL.zip','w',zipfile.ZIP_DEFLATED,compresslevel=1) as z:
+              z.write(p,p.name)
+              z.write('evidence/candidate_validation.json','candidate_validation.json')
+              z.write('evidence/comparison.json','comparison.json')
+          with zipfile.ZipFile('evidence/Ariadne_V808_NOT_FINAL.zip') as z:
+              assert z.testzip() is None
+          PY
+          printf '%s\n' '{"status":"NATIVE_DIAGNOSTIC_COMPLETE_NOT_ART_APPROVED","release_allowed":false}' > evidence/run_state.json
+      - name: Record failed or incomplete execution
+        if: failure()
+        run: |
+          printf '%s\n' '{"status":"DIAGNOSTIC_FAILED_OR_BLOCKED","release_allowed":false}' > evidence/run_state.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V808-clean-diagnostic-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

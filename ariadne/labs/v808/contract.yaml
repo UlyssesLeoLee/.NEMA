@@ -1,0 +1,137 @@
+contract:
+  project: .NEMA Ariadne
+  version: V808-Clean-Reconstruction
+  language: en
+  kind: single_authoritative_execution_contract
+  status: DIAGNOSTIC_EXECUTION_AUTHORIZED_FINAL_RELEASE_NOT_APPROVED
+  authority:
+    - Current explicit user requirements and safety/authorization constraints
+    - This active contract
+    - Hash-verified assets and code as data or explicitly authorized executable code
+  historical_contracts: inert_non_executable_archives
+  do_not_inherit_defects: true
+  scope_rule: A failure blocks only the operation or claim governed by that gate.
+  truth_rule: Never report a skipped job, fixture, generated concept, predicted score or unrendered file as a completed improvement.
+inputs:
+  source:
+    filename: Ariadne_V807_Chin_Couture_NOT_FINAL.glb
+    sha256: 9b8ec350af3e08b125119ef103edc6d0d6430f1e61c98be3374d24a34284b707
+    bytes: 458960472
+    role: immutable diagnostic donor, not authoritative geometry
+  recipe:
+    filename: V808_rebuild_groom.py
+    sha256: c3651a35b52cb3ca1df1ae65693253dbb55cc0515467f0ad00f59ddeb2780996
+    role: explicitly authorized deterministic groom reconstruction code
+  references:
+    full_body:
+      filename: regal_ariadne_and_the_golden_thread.png
+      sha256: 95a86c99814b24f78174b2151b9e2a8b05d4c67c274eb93556827c11cef3fed3
+      kind: generated diagnostic concept
+    face:
+      filename: ariadne_s_golden_laurel_portrait.png
+      sha256: 02a2beb2ffa7b986be5ee5ac9e00340b8fdbf7afbbd3b14b9f8d30bc3853b672
+      kind: generated diagnostic concept
+    revision_approved: false
+    independent_unobserved_views: unknown
+    rule: Freeze camera, crop, pose and semantic correspondences; synthesized views are never independent evidence.
+  native_runtime:
+    blender: 4.5.3
+    blender_archive_sha256: 975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
+    python: 3.13.5
+    numpy: 2.3.5
+    scipy: 1.17.0
+    opencv_python_headless: 4.13.0.92
+    color_management: AgX
+    renderer: CYCLES
+    samples: 192
+state:
+  active_source: V807
+  candidate: V808
+  diagnostic_execution: authorized
+  implemented_recipe_scope: groom_only
+  native_execution_verified: false
+  final_static_approved: false
+  final_dynamic_approved: false
+  final_release_allowed: false
+  formal_react_credit: 0
+art_direction:
+  identity: Adult Ariadne, dignified, exceptionally beautiful Cretan royal princess.
+  face: Soft oval, rounded natural chin and jaw, coherent eyelid/nose/lip anatomy, blue almond eyes, visible distinct upper and lower lashes, subtle makeup.
+  hair: Thick warm golden-blonde layered S-wave curls, royal half-up crown and face framing; coherent dense actual fibers, shared rig, posterior hair close to body.
+  garment: Fitted crimson couture, correct connected armholes and shoulder straps, gold trim and layered translucent chiffon, intended coverage retained.
+  pose: Natural right palm supporting gold thread sphere, left hand on waist or coordinated sweep, crossed-leg balance, K composition and golden section as soft artistic objectives.
+  optics: Physically plausible dielectric skin and nonmetallic anisotropic hair; no lighting or texture trick may conceal broken geometry.
+reconstruction:
+  invariants: [source_hash, reference_hashes, adult_identity, intended_coverage, anatomical_plausibility, licensing, truthful_evidence]
+  replaceable: [face_topology, groom_guides, garment_patterns, defective_joint_frames, defective_animation]
+  do_not_protect: [incorrect_face, sparse_legacy_groom, floating_straps, wrist_axial_twist]
+  branches:
+    face:
+      status: pending_rebuild
+      method: [neutral_mesh_anatomy, multiscale_signed_contour_residual, parametric_lids_and_lips, constrained_surface_optimization, topology_search, independent_review]
+      targets: [chin, jaw, cheeks, mouth, nose, eyelids, iris_visibility, upper_lashes, lower_lashes]
+      reject: [flipped_elements, disconnected_lashes, broken_oral_closure, incorrect_eye_contact]
+    groom:
+      status: diagnostic_recipe_implemented
+      method: [new_guide_layout, parallel_transport_frames, coherent_strand_interpolation, shared_existing_skin, live_buffer_compaction]
+      guide_count: 84
+      new_fiber_count: 19080
+      fiber_diameter_mm: [0.065, 0.09]
+      new_bones: 0
+      geometry_only_acceptance: false
+      require: [root_attachment, dense_coverage, coherent_curl_shapes, posterior_midline_coverage, directional_optics, dynamic_contact_validation]
+      note: Static nearest-vertex clearance is a proxy, not certified collision. No assumption that the current hair shape is artistically approved.
+    couture:
+      status: pending_pattern_rebuild
+      method: [new_armhole_and_strap_patterns, seam_constraints, xpbd_cloth, coupled_body_and_hair_contact]
+      require: [connected_trims, fabric_strain_limits, no_new_penetration, continuous_motion_coverage]
+    anatomy:
+      status: pending_calibrated_full_chain_solver
+      method: [calibrate_anatomical_axes, multistart_constrained_IK, coupled_pronation_supination, volume_preserving_skinning, full_frame_contact_audit]
+      initial_engineering_limits_deg:
+        wrist_flexion: [-65, 65]
+        wrist_deviation: [-15, 30]
+        wrist_axial_twist: [-3, 3]
+        forearm_total_rotation: [-85, 85]
+        elbow_flexion: [0, 145]
+        shoulder_axial_rotation: [-85, 85]
+        hip_flexion: [-20, 120]
+        knee_flexion: [0, 135]
+      limit_note: Project initial limits only; axes, signs, joint coupling and clinical plausibility must be calibrated before enforcement.
+      contact_gates: {palm_position_mm: 1, palm_orientation_deg: 2, all_frames: true}
+      reject: [wrist_twist_substitution, wrist_volume_loss, lost_ball_contact, unstable_support]
+composition:
+  golden_section: 0.6180339887498948
+  target_is_soft: true
+  require_balance_first: true
+  k_shape: evaluate projected support axis, contrapposto and arm/leg diagonals against reference
+optimization:
+  objective: weighted multi-view semantic residual plus anatomical, contact, optical and deformation terms
+  hard_constraints_override_soft_score: true
+  multi_candidate_competition: true
+  trust_region_with_topology_escape: true
+  loss_terms: [semantic_landmarks, signed_silhouette_distance, local_curvature, groom_direction_field, contact, deformation, optics]
+  independent_art_gate: true
+  geometry_size_secondary: true
+  step_acceptance:
+    - Verify candidate actual vertex/guide/rig changes rather than only metadata.
+    - Render baseline and candidate with identical native camera and lighting.
+    - Measure region-specific residuals and report rejected or unobserved measurements.
+    - Accept only improvement without new hard-constraint regression; otherwise roll back that region.
+  anti_stagnation:
+    after_3_failed_trials: inspect parameter sensitivity, changed streams, renderer and measured regions
+    after_5_failed_trials: change solver or parameterization
+    after_10_failed_trials: replace defective subsystem topology or patterns
+    after_20_failed_trials: audit active contract and dependencies
+    after_30_failed_trials: compare independent algorithms; stop repeating failed strategy
+evidence:
+  source_resolution: fail_closed_on_missing_or_hash_mismatch
+  mandatory_candidate_build: true
+  native_render_same_camera: true
+  diagnostic_views: [portrait_000, portrait_045, portrait_090, portrait_180, full_000, full_045, full_090, full_180, neutral_face_000, wrist_right, axilla_left]
+  compare: OpenCV nonblank, dimensions, hashes, image difference and contact sheet; not an artistic similarity score
+  missing_approved_reference: blocks_final_art_claim_only
+  fixture_can_count_as_full_model: false
+  native_render_can_count_as_reconstruction: false
+  final_release_requires: [approved_reference, all_four_subsystems_pass, calibrated_joint_limits_all_frames, collision_and_motion, native_multiview_art_review, standalone_verified_archive]
+  final_release_allowed: false
