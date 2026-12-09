@@ -1,26 +1,36 @@
 contract:
   project: .NEMA Ariadne
   version: native-production-repair
-  status: CAPABILITY_DEVELOPMENT_NOT_ART_APPROVED
+  status: CAPABILITIES_PROVEN_FULL_PRODUCTION_NOT_EXECUTED
   source_sha256: 6b0cc3ed76f96f2104233ede6bd08a15b265b1ee56bae8b7e7414fe503aac090
   target_sha256: 315fd3333339d620fa9a6946bfcef1747ee79747424adab7bb5b674ff5eeb26f
   standard_human_base: preserve_semantics_allow_free_anatomical_deformation
   history: non_executable
-  separate_evidence:
-    - native_hair_optical_capability
-    - native_multires_capability
-    - rust_arap_capability
-    - production_full_model
-  hair:
-    native: actual_strand_centerlines_to_hair_curves_geometry_nodes_principled_hair
-    portable: original_skinned_fiber_geometry_with_recalculated_normals_and_tangents
+  native_hair:
+    implementation: actual_centerline_curves_geometry_nodes_melanin_bsdf
+    capability_run: 48252169201
+    portable: skin_preserving_normal_tangent_rebuild_and_per_strand_color
+    full_donor_attribute_numerics: validated_114_bundles_28080_fibers
+    macro_views_required: true
     no_solid_core_substitute: true
-    native_static_curves_not_dynamic_rig: true
-  face:
-    solver: rust_local_global_arap_with_multiview_projection_rows
-    observations: current_target_and_native_same_camera_marks_only
-    unknown_depth_not_ground_truth: true
-    no_optical_flow_only_approval: true
-  final_release_allowed: false
-  missing_production_input: fail_production
-  fixture_never_inherits_production_pass: true
+    static_native_curves_not_dynamic_rig: true
+  native_face:
+    implementation: two_view_barycentric_projection_rust_local_global_ARAP
+    capability_run: 48253343243
+    native_2_5D: actual_RGB_depth_normal_object_ID_EXR
+    multires_fixture_run: 48252169201
+    approved_target_only: true
+    source_marks: required_on_exact_native_baseline
+    fine_identity_blocker: target_front_pupil_separation_34_original_pixels
+    target_depth_and_normal: unknown_not_ground_truth
+    full_character_multires: not_implemented
+    GPU_differentiable_renderer: not_implemented
+  production:
+    hosted_input: authorized_artifact_or_private_HTTPS_secret
+    local_manual_entrypoint: run_native_local.ps1
+    no_public_runner_registration_or_secrets_mutation: true
+    native_and_portable_evidence_separate: true
+    complete_model_native_run: not_executed
+    dynamics: not_certified
+    no_fixture_inherits_production_pass: true
+    final_release_allowed: false

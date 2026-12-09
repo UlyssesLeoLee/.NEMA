@@ -2,7 +2,7 @@ name: Ariadne native production repair
 on:
   push:
     branches: [ariadne/native-production-repair]
-    paths: ['ariadne/labs/native_repair/**','.github/workflows/ariadne-native-repair.yml']
+    paths: ['ariadne/labs/native_repair/native_hair.py','ariadne/labs/native_repair/portable_hair.py','ariadne/labs/native_repair/guide_probe.json','ariadne/labs/native_repair/multires_probe.py','ariadne/labs/native_repair/src/**','ariadne/labs/native_repair/Cargo.toml','ariadne/labs/native_repair/stage.py','.github/workflows/ariadne-native-repair.yml']
   workflow_dispatch:
     inputs:
       mode:
@@ -65,6 +65,8 @@ jobs:
           /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/native_repair/native_hair.py -- probe "$PWD/evidence" | tee evidence/blender.log
           test -s evidence/hair_probe.json
           test -s evidence/native_hair_probe.png
+          test -s evidence/native_hair_macro.png
+          test -s evidence/native_hair_macro_oblique.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:

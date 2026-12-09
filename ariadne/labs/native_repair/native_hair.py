@@ -12,9 +12,9 @@ def hair_material():
     m=bpy.data.materials.new("Ariadne | Cycles melanin gold-blonde")
     m.use_nodes=True;n=m.node_tree.nodes;n.clear()
     h=n.new("ShaderNodeBsdfHairPrincipled");h.parametrization="MELANIN"
-    h.inputs["Melanin"].default_value=.18
-    h.inputs["Melanin Redness"].default_value=.32
-    h.inputs["Roughness"].default_value=.27
+    h.inputs["Melanin"].default_value=.29
+    h.inputs["Melanin Redness"].default_value=.27
+    h.inputs["Roughness"].default_value=.32
     if "Radial Roughness" in h.inputs:h.inputs["Radial Roughness"].default_value=.29
     if "Random Color" in h.inputs:h.inputs["Random Color"].default_value=.22
     o=n.new("ShaderNodeOutputMaterial");m.node_tree.links.new(h.outputs[0],o.inputs["Surface"])
@@ -43,15 +43,17 @@ def light(name,loc,power,size,target):
     d=bpy.data.lights.new(name,"AREA");d.energy=power;d.shape="DISK";d.size=size
     ob=bpy.data.objects.new(name,d);bpy.context.collection.objects.link(ob);ob.location=loc
     ob.rotation_euler=(Vector(target)-ob.location).to_track_quat("-Z","Y").to_euler()
-def render(out,center,span,az=0,res=(800,800)):
-    s=bpy.context.scene;s.render.engine="CYCLES";s.cycles.device="CPU";s.cycles.samples=48;s.cycles.use_denoising=False
+def render(out,center,span,az=0,res=(800,800),samples=96):
+    for o in list(bpy.context.scene.objects):
+        if o.name.startswith("NR optical "):bpy.data.objects.remove(o,do_unlink=True)
+    s=bpy.context.scene;s.render.engine="CYCLES";s.cycles.device="CPU";s.cycles.samples=samples;s.cycles.use_denoising=False;s.cycles.use_adaptive_sampling=True;s.cycles.adaptive_threshold=.01
     s.render.resolution_x,s.render.resolution_y=res;s.render.resolution_percentage=100
     s.world=bpy.data.worlds.new("Neutral world");s.world.use_nodes=True;s.world.node_tree.nodes["Background"].inputs[1].default_value=.25
-    s.view_settings.view_transform="AgX"
-    camd=bpy.data.cameras.new("Optical camera");cam=bpy.data.objects.new("Optical camera",camd);bpy.context.collection.objects.link(cam)
+    s.view_settings.view_transform="AgX";s.view_settings.exposure=-.45
+    camd=bpy.data.cameras.new("NR optical camera");cam=bpy.data.objects.new("NR optical camera",camd);bpy.context.collection.objects.link(cam)
     c=Vector(center);a=math.radians(az);cam.location=c+Vector((2*math.sin(a),-2*math.cos(a),0));cam.rotation_euler=(c-cam.location).to_track_quat("-Z","Y").to_euler();camd.type="ORTHO";camd.ortho_scale=span;s.camera=cam
     for n,o,p,z in [("Key",(-.7,-.8,.6),65,.55),("Rim",(.6,.5,.45),80,.45),("Fill",(.6,-.5,.1),25,.6)]:
-        light(n,c+Vector(o),p,z,c)
+        light("NR optical "+n,c+Vector(o),p*.65,z,c)
     s.render.image_settings.file_format="PNG";s.render.filepath=str(out);bpy.ops.render.render(write_still=True)
     assert Path(out).stat().st_size>1000
 def probe(out):
@@ -70,9 +72,13 @@ def probe(out):
         pts=pts[:,:,[0,2,1]];pts[:,:,1]*=-1
         rad=np.broadcast_to((.000037*(1-.8*t))[None,:],(f,len(t)))
         make_curves("Probe guide "+str(k),pts,rad,mat);count+=f
-    render(out/"native_hair_probe.png",(0,.11,1.40),.88,180,(960,960))
+    render(out/"native_hair_probe.png",(0,.11,1.40),.88,180,(960,960),96)
+    # 75 mm macro: a 74 micron fiber spans about 1.18 px at 1200 px resolution.
+    # Render strand-scale evidence in addition to the full curl silhouette.
+    render(out/"native_hair_macro.png",(-.15,.104,1.432),.075,180,(1200,1200),256)
+    render(out/"native_hair_macro_oblique.png",(-.15,.104,1.432),.075,145,(1200,1200),256)
     bpy.ops.wm.save_as_mainfile(filepath=str(out/"native_hair_probe.blend"))
-    (out/"hair_probe.json").write_text(json.dumps({"scope":"selected guide optical fixture, not full model","strands":count,"shader":"Principled Hair BSDF MELANIN","engine":"CYCLES","geometry_nodes":True,"image_sha256":sha(out/"native_hair_probe.png")},indent=2))
+    (out/"hair_probe.json").write_text(json.dumps({"scope":"selected guide optical fixture, not full model","strands":count,"shader":"Principled Hair BSDF MELANIN","engine":"CYCLES","geometry_nodes":True,"image_sha256":sha(out/"native_hair_probe.png"),"macro_sha256":sha(out/"native_hair_macro.png"),"oblique_macro_sha256":sha(out/"native_hair_macro_oblique.png"),"macro_span_m":.075,"macro_samples":256},indent=2))
 class GLB:
     def __init__(self,p):
         self.f=open(p,"rb");magic,ver,total=struct.unpack("<4sII",self.f.read(12));assert magic==b"glTF" and ver==2 and total==Path(p).stat().st_size
@@ -128,6 +134,7 @@ def production(source,out):
     bpy.ops.wm.save_as_mainfile(filepath=str(out/"native_groom_static.blend"))
     render(out/"native_groom_front.png",(0,-.04,1.66),.45,0)
     render(out/"native_groom_back.png",(0,.05,1.39),1.0,180)
+    render(out/"native_groom_macro.png",(-.15,.104,1.432),.075,180,(1200,1200),256)
     (out/"native_groom.json").write_text(json.dumps({"source_sha256":SRC_SHA,"bundles":bundles,"strands":count,"native_hair_bsdf":True,"geometry_nodes":True,"dynamic":False,"release_allowed":False,"scope":"actual complete donor with native static groom, not geometry resemblance acceptance"},indent=2))
 if __name__=="__main__":
     a=sys.argv[sys.argv.index("--")+1:];assert bpy.app.version[:3]==(4,5,3)

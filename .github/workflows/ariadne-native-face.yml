@@ -2,7 +2,7 @@ name: Ariadne native two-view face and 2.5D bridge
 on:
   push:
     branches: [ariadne/native-production-repair]
-    paths: ['ariadne/labs/native_repair/**','.github/workflows/ariadne-native-face.yml']
+    paths: ['ariadne/labs/native_repair/face_native.py','ariadne/labs/native_repair/register_multiview.py','ariadne/labs/native_repair/target_multiview.json','ariadne/labs/native_repair/verify_multiview.py','ariadne/labs/native_repair/test_register.py','ariadne/labs/native_repair/src/**','ariadne/labs/native_repair/Cargo.toml','ariadne/labs/native_repair/stage.py','ariadne/labs/v814/blender_bridge.py','.github/workflows/ariadne-native-face.yml']
   workflow_dispatch:
     inputs:
       mode:
