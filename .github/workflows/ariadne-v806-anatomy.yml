@@ -1,0 +1,51 @@
+name: Ariadne V806 anatomical and visual refinement
+on:
+  push:
+    branches: [ariadne/v806-anatomy-refinement]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve exact source
+        id: source
+        env:
+          SOURCE_URL: ${{ secrets.ARIADNE_V806_SOURCE_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          if [ -z "$SOURCE_URL" ]; then
+            echo '{"status":"BLOCKED_SOURCE_URL_NOT_CONFIGURED","release_allowed":false}' > evidence/preflight.json
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 --max-time 900 "$SOURCE_URL" -o /tmp/ariadne.glb
+          echo '3df2d4fde3d15831b15bcf375c684f9cacb6299d921cb63e41ccac609a94d698  /tmp/ariadne.glb' | sha256sum -c - > evidence/source-check.txt
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Numerical anatomy diagnostic
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          python -m pip install numpy==2.2.6 scipy==1.15.3
+          python ariadne/labs/v806/anatomy.py /tmp/ariadne.glb evidence
+      - name: Pinned Blender 4.5.3
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 --max-time 600 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+      - name: Render exact full model with existing Cycles settings
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v806/render.py -- /tmp/ariadne.glb evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V806-anatomy-refinement-evidence
+          path: evidence/
+          if-no-files-found: error

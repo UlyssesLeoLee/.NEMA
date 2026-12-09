@@ -1,0 +1,95 @@
+{
+  "status": "DIAGNOSTIC_NOT_FINAL",
+  "source": {
+    "filename": "Ariadne_V806_Chin_Diagnostic_NOT_FINAL.glb",
+    "sha256": "3df2d4fde3d15831b15bcf375c684f9cacb6299d921cb63e41ccac609a94d698"
+  },
+  "reference_candidates": {
+    "portrait_sha256": "02a2beb2ffa7b986be5ee5ac9e00340b8fdbf7afbbd3b14b9f8d30bc3853b672",
+    "full_body_sha256": "95a86c99814b24f78174b2151b9e2a8b05d4c67c274eb93556827c11cef3fed3",
+    "approved_target_revision": false
+  },
+  "anatomy": {
+    "clinical_reference": "https://pubmed.ncbi.nlm.nih.gov/11280154/",
+    "engineering_limits_deg": {
+      "wrist_flexion": [
+        -65,
+        65
+      ],
+      "wrist_deviation": [
+        -28,
+        28
+      ],
+      "wrist_axial_twist": [
+        -3,
+        3
+      ],
+      "forearm_rotation": [
+        -85,
+        85
+      ],
+      "elbow_flexion": [
+        0,
+        145
+      ],
+      "shoulder_flexion": [
+        -45,
+        170
+      ],
+      "shoulder_abduction": [
+        -30,
+        170
+      ],
+      "shoulder_axial_rotation": [
+        -85,
+        85
+      ],
+      "hip_flexion": [
+        -20,
+        120
+      ],
+      "hip_abduction": [
+        -25,
+        45
+      ],
+      "hip_axial_rotation": [
+        -40,
+        40
+      ],
+      "knee_flexion": [
+        0,
+        135
+      ],
+      "ankle_dorsiflexion_plantarflexion": [
+        -45,
+        20
+      ],
+      "finger_mcp_flexion": [
+        0,
+        85
+      ],
+      "finger_pip_flexion": [
+        0,
+        100
+      ],
+      "finger_dip_flexion": [
+        0,
+        75
+      ]
+    },
+    "note": "Project-specific conservative engineering bounds, not universal clinical limits. Axes/signs and coupled total forearm/shoulder rotation require calibrated anatomical frames. Non-arm bounds are specified but not yet enforced."
+  },
+  "gates": {
+    "wrist_position_mm": 1,
+    "palm_orientation_deg": 2,
+    "elbow_displacement_mm": 25,
+    "all_frames_required": true,
+    "collision_review_required": true,
+    "art_approval": false
+  },
+  "composition": {
+    "phi": 1.618033988749895,
+    "soft_target": true,
+    "k_line": "Use projected head-pelvis-support axis and elbow/hand and free-leg diagonals; do not override balance or anatomy."
+  }
+}
