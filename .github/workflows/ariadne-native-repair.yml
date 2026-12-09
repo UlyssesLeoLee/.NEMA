@@ -1,0 +1,134 @@
+name: Ariadne native production repair
+on:
+  push:
+    branches: [ariadne/native-production-repair]
+    paths: ['ariadne/labs/native_repair/**','.github/workflows/ariadne-native-repair.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [capability, production]
+        required: true
+        default: capability
+      artifact_id:
+        description: Existing authorized input ZIP artifact, or use configured private HTTPS secret
+        required: false
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        subsystem: [arap-multires, hair-optics]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust ARAP compile and tests
+        working-directory: ariadne/labs/native_repair
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/evidence"
+          cargo test --offline 2>&1 | tee "$GITHUB_WORKSPACE/evidence/rust-tests.log"
+          cargo build --release --offline 2>&1 | tee "$GITHUB_WORKSPACE/evidence/rust-build.log"
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/blender-native-repair.tar.xz
+          key: blender-4.5.3-linux-x64-975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
+      - name: Verify pinned Blender
+        run: |
+          set -euo pipefail
+          archive=/tmp/blender-native-repair.tar.xz
+          if [ ! -f "$archive" ]; then
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 https://mirror.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o "$archive" || curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o "$archive"
+          fi
+          echo "975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  $archive" | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf "$archive" --strip-components=1 -C /tmp/blender
+      - name: Native ARAP and Multires Reshape
+        if: matrix.subsystem == 'arap-multires'
+        run: |
+          set -euo pipefail
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/native_repair/multires_probe.py -- "$PWD/ariadne/labs/native_repair/target/release/ariadne_arap" "$PWD/evidence" | tee evidence/blender.log
+          test -s evidence/multires.json
+          test -s evidence/multires_probe.blend
+      - name: Native Hair Curves Geometry Nodes Cycles
+        if: matrix.subsystem == 'hair-optics'
+        run: |
+          set -euo pipefail
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/native_repair/native_hair.py -- probe "$PWD/evidence" | tee evidence/blender.log
+          test -s evidence/hair_probe.json
+          test -s evidence/native_hair_probe.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-capability-${{ matrix.subsystem }}-${{ github.run_id }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: error
+  production:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'production'
+    needs: capability
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARTIFACT_ID: ${{ inputs.artifact_id }}
+      INPUT_URL: ${{ secrets.ARIADNE_NATIVE_INPUT_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Required exact authorized input
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence input
+          echo '{"status":"PRODUCTION_STARTED_NOT_APPROVED"}' > evidence/state.json
+          if [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > /tmp/input.zip
+          elif [ -n "$INPUT_URL" ]; then
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 "$INPUT_URL" -o /tmp/input.zip
+          else
+            echo "::error::Exact authorized production archive is unavailable"; exit 1
+          fi
+          python3 ariadne/labs/native_repair/stage.py /tmp/input.zip input
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/blender-native-repair.tar.xz
+          key: blender-4.5.3-linux-x64-975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
+      - name: Pinned Blender
+        run: |
+          set -euo pipefail
+          archive=/tmp/blender-native-repair.tar.xz
+          if [ ! -f "$archive" ]; then
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 https://mirror.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o "$archive" || curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o "$archive"
+          fi
+          echo "975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  $archive" | sha256sum -c -
+          mkdir -p /tmp/blender; tar -xJf "$archive" --strip-components=1 -C /tmp/blender
+      - name: Native optical conversion of actual donor
+        run: |
+          set -euo pipefail
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/native_repair/native_hair.py -- production input/source.glb evidence/native | tee evidence/native.log
+      - name: Portable optical attribute repair and native reimport
+        run: |
+          set -euo pipefail
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/native_repair/portable_hair.py -- input/source.glb evidence/portable | tee evidence/portable.log
+          candidate=evidence/portable/portable_groom_NOT_FINAL.glb
+          hash=$(sha256sum "$candidate" | cut -d' ' -f1)
+          /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v812/render.py -- "$candidate" evidence/portable_render "$hash" | tee evidence/portable_render.log
+          echo '{"status":"GROOM_OPTICAL_DIAGNOSTIC_ONLY_FACE_AND_DYNAMICS_PENDING","release_allowed":false}' > evidence/state.json
+      - name: Record explicit production failure
+        if: failure()
+        run: mkdir -p evidence; echo '{"status":"PRODUCTION_BLOCKED_OR_FAILED","release_allowed":false}' > evidence/state.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-production-${{ github.run_id }}
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
