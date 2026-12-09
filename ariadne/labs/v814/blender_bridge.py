@@ -63,11 +63,16 @@ def solve(obj,reg,solver,out):
     tree=BVHTree.FromPolygons([Vector(v) for v in before],tri.tolist(),all_triangles=True)
     points=reg["points"];cx,cy,cz=reg["center"];fac=reg["width"]/reg["ortho_width"]
     # Native front camera: Blender X right, Z up, viewing from -Y. Pixel coordinates top-left.
-    rows=[];used=set()
+    rows=[];used=set();rejected=[]
     for p in points:
+        if p["anchor"]:continue  # pupil anchors register cameras, not body geometry
         x,y=p["source"];origin=Vector((cx+(x+.5-reg["width"]/2)/fac,cy-2,cz+(reg["height"]/2-y-.5)/fac))
         hit,no,idx,dist=tree.ray_cast(origin,Vector((0,1,0)),4)
-        if hit is None:raise RuntimeError("unresolved source landmark "+p["label"])
+        if hit is None:
+            rejected.append((p["label"],"body ray miss"));continue
+        scene_hit,scene_co,_,_,scene_obj,_=bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(),origin,Vector((0,1,0)),distance=4)
+        if scene_hit and scene_obj.original!=obj and (scene_co-origin).length<dist-.0015:
+            rejected.append((p["label"],"occluded by "+scene_obj.name));continue
         ids=tri[idx];v=before[ids]
         bary=np.array(barycentric_transform(hit,*map(Vector,v),Vector((1,0,0)),Vector((0,1,0)),Vector((0,0,1))))
         if np.min(bary)<-.001 or abs(bary.sum()-1)>.001:raise RuntimeError("invalid barycentric")
@@ -75,7 +80,7 @@ def solve(obj,reg,solver,out):
         for k,(axis,sign) in enumerate([(0,1),(2,-1)]):
             rhs=float(p["target"][k]-p["source"][k]);coef=[(int(i),J[i,axis]*bary[j]*fac*sign/1000) for j,i in enumerate(ids)]
             rows.append((rhs,float(p["weight"])*(4 if p["anchor"] else 1),coef))
-    if len(used)<3:raise RuntimeError("too few constrained vertices")
+    if len(used)<3 or len(rows)<6:raise RuntimeError("too few visible constrained vertices")
     # Keep standard body topology. Pin distant vertices strongly; graph smoothness is solved in Rust.
     mask=np.zeros(len(before),bool)
     for i in used:mask|=np.linalg.norm(before-before[i],axis=1)<.055
@@ -96,7 +101,7 @@ def solve(obj,reg,solver,out):
     apply_delta(obj,delta);after=coords(obj)
     q=quality(before,after,tri)
     if names!=([k.name for k in obj.data.shape_keys.key_blocks] if obj.data.shape_keys else []):raise RuntimeError("shape key names changed")
-    q.update(moved_vertices=int((np.linalg.norm(delta,axis=1)>1e-7).sum()),max_delta_mm=float(np.linalg.norm(delta,axis=1).max()*1000),solver_log=r.stdout,scope="static front face, not dynamic certification")
+    q.update(rejected_landmarks=rejected,moved_vertices=int((np.linalg.norm(delta,axis=1)>1e-7).sum()),max_delta_mm=float(np.linalg.norm(delta,axis=1).max()*1000),solver_log=r.stdout,scope="static front face, not dynamic certification")
     return q
 def fixture(solver,out):
     bpy.ops.wm.read_factory_settings(use_empty=True)
