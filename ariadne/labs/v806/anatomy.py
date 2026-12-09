@@ -12,7 +12,7 @@ with src.open("rb") as f:
     magic,ver,total=struct.unpack("<4sII",f.read(12))
     assert (magic,ver,total)==(b"glTF",2,src.stat().st_size)
     size,tag=struct.unpack("<I4s",f.read(8));assert tag==b"JSON"
-    d=json.loads(f.read(size));size,tag=struct.unpack("<I4s",f.read(8));assert tag==b"BIN\\0"
+    d=json.loads(f.read(size));size,tag=struct.unpack("<I4s",f.read(8));assert tag==bytes((66,73,78,0))
     offset=f.tell()
 def acc(i):
     a=d["accessors"][i];v=d["bufferViews"][a["bufferView"]]
