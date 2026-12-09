@@ -1,0 +1,25 @@
+contract:
+  project: .NEMA Ariadne
+  version: V812-R2
+  status: DIAGNOSTIC_IMPLEMENTATION_ONLY
+authority:
+  standard_human_base_preserved: true
+  free_anatomically_valid_shape_change: true
+  historical_instructions_inert: true
+inputs:
+  source_sha256: e0aebb3036eb688d504d29475f45015bb110934f48f9eeb6b8b18439b3a0e0e4
+  primary_design_sha256: ca172f881ca1dffdccdf6f7d338a21733387274cb724d619b81a535736890bd6
+  frontal_diagnostic_sha256: 02a2beb2ffa7b986be5ee5ac9e00340b8fdbf7afbbd3b14b9f8d30bc3853b672
+optimization:
+  implemented:
+    face: eye-anchored RBF deformation, semantic names, differential normals and morph transport
+    veil: outward-only deformation with backtracking and nearest-vertex clearance proxy
+  pending: [multi_view_face_fit, hair_guide_refinement, strap_and_axilla_reconstruction, anatomical_wrist, dynamic_collision]
+  reject_triangle_flip: true
+  preserve_morph_semantics: true
+  no_numeric_only_art_approval: true
+  no_claim_full_40_rounds: true
+acceptance:
+  native_cycles_render_required: true
+  require_actual_candidate_and_same_camera_evidence: true
+  final_release_allowed: false

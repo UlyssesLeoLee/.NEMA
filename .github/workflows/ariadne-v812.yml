@@ -1,0 +1,124 @@
+name: Ariadne V812 R2 native diagnostic
+on:
+  push:
+    branches: [ariadne/v812-2d-react]
+    paths: ['ariadne/labs/v812/**', '.github/workflows/ariadne-v812.yml']
+  workflow_dispatch:
+    inputs:
+      source_artifact_id:
+        description: Authorized artifact containing exact V811 GLB or ZIP
+        type: string
+        required: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_ARTIFACT_ID: ${{ inputs.source_artifact_id }}
+      SOURCE_URL: ${{ secrets.ARIADNE_V811_SOURCE_URL }}
+      PRIMARY_URL: ${{ secrets.ARIADNE_V812_PRIMARY_URL }}
+      FRONTAL_URL: ${{ secrets.ARIADNE_V812_FRONTAL_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Initialize
+        run: |
+          mkdir -p input build evidence
+          echo '{"status":"IN_PROGRESS","release_allowed":false}' > evidence/run_state.json
+      - name: Resolve authorized inputs and verify SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$SOURCE_ARTIFACT_ID" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$SOURCE_ARTIFACT_ID/zip" > input/source_download
+          elif [ -n "$SOURCE_URL" ]; then
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 "$SOURCE_URL" -o input/source_download
+          else
+            echo "::error::Exact V811 source not configured"
+            exit 1
+          fi
+          test -n "$PRIMARY_URL" && test -n "$FRONTAL_URL" || { echo "::error::Reference URLs not configured"; exit 1; }
+          curl --proto '=https' --proto-redir '=https' -fLsS "$PRIMARY_URL" -o input/primary.png
+          curl --proto '=https' --proto-redir '=https' -fLsS "$FRONTAL_URL" -o input/frontal.png
+          python - <<'PY'
+          import hashlib,zipfile,shutil
+          from pathlib import Path
+          def digest(p):
+              with open(p,'rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          expected='e0aebb3036eb688d504d29475f45015bb110934f48f9eeb6b8b18439b3a0e0e4'
+          def resolve(p,depth=0):
+              if digest(p)==expected:return p
+              if depth>=2 or not zipfile.is_zipfile(p):return None
+              with zipfile.ZipFile(p) as z:
+                  for n in z.infolist():
+                      if n.file_size>1200000000 or not n.filename.lower().endswith(('.zip','.glb')):continue
+                      dst=Path('input')/('candidate'+str(depth))
+                      with z.open(n) as r,dst.open('wb') as w:shutil.copyfileobj(r,w,8*1024*1024)
+                      result=resolve(dst,depth+1)
+                      if result:return result
+              return None
+          s=resolve(Path('input/source_download'))
+          assert s is not None,'Exact V811 source not found'
+          shutil.move(s,'input/source.glb')
+          assert digest('input/primary.png')=='ca172f881ca1dffdccdf6f7d338a21733387274cb724d619b81a535736890bd6'
+          assert digest('input/frontal.png')=='02a2beb2ffa7b986be5ee5ac9e00340b8fdbf7afbbd3b14b9f8d30bc3853b672'
+          PY
+      - name: Numerical reconstruction
+        run: |
+          set -euo pipefail
+          python -m pip install numpy==2.3.5 scipy==1.17.0 opencv-python-headless==4.13.0.92
+          python ariadne/labs/v812/rebuild.py input/source.glb input/frontal.png build | tee evidence/reconstruction.log
+          cp build/build_report.json evidence/
+      - name: Install Blender 4.5.3
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+      - name: Same-camera native comparison
+        run: |
+          set -euo pipefail
+          candidate=build/Ariadne_V812_2D_Math_Refine_R2_NOT_FINAL.glb
+          for name in baseline candidate; do
+            file=input/source.glb
+            [ "$name" != candidate ] || file="$candidate"
+            hash=$(sha256sum "$file" | cut -d' ' -f1)
+            /tmp/blender/blender -b -t 4 --python-exit-code 1 --python ariadne/labs/v812/render.py -- "$file" "evidence/$name" "$hash" | tee "evidence/$name.log"
+          done
+          python - <<'PY'
+          import cv2,json,numpy as np,zipfile
+          from pathlib import Path
+          evidence=Path('evidence')
+          result={}
+          for name in ['portrait_000','full_000','full_090','full_180']:
+              a=cv2.imread(str(evidence/'baseline'/(name+'.png')))
+              b=cv2.imread(str(evidence/'candidate'/(name+'.png')))
+              assert a is not None and b is not None and a.shape==b.shape
+              d=cv2.absdiff(a,b)
+              result[name]={'mean_abs_difference':float(d.mean()),'changed_pixels':int(np.any(d>3,axis=2).sum())}
+              cv2.imwrite(str(evidence/(name+'_compare.png')),np.hstack([a,b]))
+          assert result['portrait_000']['changed_pixels']>0
+          (evidence/'comparison.json').write_text(json.dumps({'metrics':result,'art_approved':False,'scope':'same-camera image change, not reference similarity'},indent=2))
+          with zipfile.ZipFile(evidence/'V812_R2_NOT_FINAL.zip','w',zipfile.ZIP_DEFLATED,compresslevel=1) as z:
+              p=Path('build/Ariadne_V812_2D_Math_Refine_R2_NOT_FINAL.glb')
+              z.write(p,p.name)
+              for p in [evidence/'build_report.json',evidence/'comparison.json',*evidence.glob('*_compare.png')]:z.write(p,p.name)
+          (evidence/'run_state.json').write_text('{"status":"NATIVE_DIAGNOSTIC_COMPLETE_NOT_ART_APPROVED","release_allowed":false}')
+          PY
+      - name: Record failure
+        if: failure()
+        run: echo '{"status":"FAILED_OR_BLOCKED","release_allowed":false}' > evidence/run_state.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V812-R2-diagnostic-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
