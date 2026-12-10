@@ -1,0 +1,112 @@
+{
+  "file": "Ariadne_V860_CorePBR.glb",
+  "bytes": 375296348,
+  "sha256": "982fe0fca3c3e72e7050d8ae9166e75836fc729897f96f6f5565185a493be712",
+  "required_extensions": [],
+  "mesh_objects": 377,
+  "vertex_count": 10204249,
+  "triangle_count": 20157908,
+  "primitive_count": 513,
+  "skin_count": 1,
+  "animations": 0,
+  "images": [
+    {
+      "name": "Skin_MicroNormal_4K",
+      "size": [
+        4096,
+        4096
+      ],
+      "mime": "image/png"
+    },
+    {
+      "name": "Skin_BaseColor_4K",
+      "size": [
+        4096,
+        4096
+      ],
+      "mime": "image/png"
+    },
+    {
+      "name": "Skin_RoughnessMetallic_4K",
+      "size": [
+        4096,
+        4096
+      ],
+      "mime": "image/png"
+    },
+    {
+      "name": "skirt_normal",
+      "size": [
+        2048,
+        2048
+      ],
+      "mime": "image/png"
+    },
+    {
+      "name": "skirt_base_V811_ivory",
+      "size": [
+        2048,
+        2048
+      ],
+      "mime": "image/png"
+    },
+    {
+      "name": "skirt_orm_v738",
+      "size": [
+        2048,
+        2048
+      ],
+      "mime": "image/png"
+    },
+    {
+      "name": "corset_normal",
+      "size": [
+        2048,
+        2048
+      ],
+      "mime": "image/png"
+    },
+    {
+      "name": "corset_base_V811_ivory",
+      "size": [
+        2048,
+        2048
+      ],
+      "mime": "image/png"
+    },
+    {
+      "name": "corset_orm_v738",
+      "size": [
+        2048,
+        2048
+      ],
+      "mime": "image/png"
+    },
+    {
+      "name": "ribbon_normal",
+      "size": [
+        2048,
+        2048
+      ],
+      "mime": "image/png"
+    },
+    {
+      "name": "ribbon_base_V811_ivory",
+      "size": [
+        2048,
+        2048
+      ],
+      "mime": "image/png"
+    },
+    {
+      "name": "ribbon_orm_v738",
+      "size": [
+        2048,
+        2048
+      ],
+      "mime": "image/png"
+    }
+  ],
+  "checks": "header, buffer ranges, finite values, indices, joint bounds, embedded image decoding passed",
+  "full_viewer_readback": false
+}
