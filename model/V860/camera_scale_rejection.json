@@ -1,0 +1,8 @@
+{
+  "candidate": "V861",
+  "decision": "REJECTED",
+  "reason": "Independent front/side head-height scale recalibration increased residuals compared with V860; retain V860 geometry and original 3.55x registration.",
+  "front_rms_px": {"before": 22.699158260038757, "after": 20.872399762496904},
+  "side_rms_px": {"before": 49.214229818891475, "after": 47.1326681872883},
+  "accepted_candidate": "V860"
+}
