@@ -1,0 +1,476 @@
+{
+  "scope": "native two-view coarse rest mesh ARAP; no fine identity or dynamic morph certification",
+  "observations": [
+    {
+      "view": 0,
+      "label": "eye.outer.L"
+    },
+    {
+      "view": 0,
+      "label": "eye.inner.L"
+    },
+    {
+      "view": 0,
+      "label": "eye.inner.R"
+    },
+    {
+      "view": 0,
+      "label": "eye.outer.R"
+    },
+    {
+      "view": 0,
+      "label": "lid.upper.L"
+    },
+    {
+      "view": 0,
+      "label": "lid.lower.L"
+    },
+    {
+      "view": 0,
+      "label": "lid.upper.R"
+    },
+    {
+      "view": 0,
+      "label": "lid.lower.R"
+    },
+    {
+      "view": 0,
+      "label": "brow.L"
+    },
+    {
+      "view": 0,
+      "label": "brow.R"
+    },
+    {
+      "view": 0,
+      "label": "nose.root"
+    },
+    {
+      "view": 0,
+      "label": "nose.bridge"
+    },
+    {
+      "view": 0,
+      "label": "nose.tip"
+    },
+    {
+      "view": 0,
+      "label": "ala.L"
+    },
+    {
+      "view": 0,
+      "label": "ala.R"
+    },
+    {
+      "view": 0,
+      "label": "philtrum"
+    },
+    {
+      "view": 0,
+      "label": "mouth.L"
+    },
+    {
+      "view": 0,
+      "label": "mouth.R"
+    },
+    {
+      "view": 0,
+      "label": "cupid"
+    },
+    {
+      "view": 0,
+      "label": "lower_lip"
+    },
+    {
+      "view": 0,
+      "label": "cheek.L"
+    },
+    {
+      "view": 0,
+      "label": "cheek.R"
+    },
+    {
+      "view": 0,
+      "label": "jaw.L"
+    },
+    {
+      "view": 0,
+      "label": "jaw.R"
+    },
+    {
+      "view": 0,
+      "label": "chin"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.126"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.126"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.129"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.129"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.132"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.132"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.135"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.135"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.138"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.138"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.141"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.141"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.144"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.144"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.147"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.147"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.150"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.150"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.153"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.153"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.156"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.156"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.159"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.159"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.162"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.162"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.165"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.165"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.168"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.168"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.171"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.171"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.174"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.174"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.177"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.177"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.180"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.180"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.183"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.183"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.186"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.186"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.189"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.189"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.192"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.192"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.195"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.195"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.L.198"
+    },
+    {
+      "view": 0,
+      "label": "contour.front.R.201"
+    },
+    {
+      "view": 90,
+      "label": "brow"
+    },
+    {
+      "view": 90,
+      "label": "nose.root"
+    },
+    {
+      "view": 90,
+      "label": "nose.tip"
+    },
+    {
+      "view": 90,
+      "label": "ala"
+    },
+    {
+      "view": 90,
+      "label": "upperlip"
+    },
+    {
+      "view": 90,
+      "label": "lowerlip"
+    },
+    {
+      "view": 90,
+      "label": "chin"
+    },
+    {
+      "view": 90,
+      "label": "jaw"
+    },
+    {
+      "view": 90,
+      "label": "cheek"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.129"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.132"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.135"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.162"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.165"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.168"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.171"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.174"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.177"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.180"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.183"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.186"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.189"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.192"
+    },
+    {
+      "view": 90,
+      "label": "contour.side.profile.195"
+    }
+  ],
+  "rejected": [
+    [
+      0,
+      "contour.front.R.198",
+      "outside anterior face"
+    ],
+    [
+      0,
+      "contour.front.L.201",
+      "outside anterior face"
+    ]
+  ],
+  "initial_rms": {
+    "0": 18.70845085337996,
+    "90": 43.97014256856577
+  },
+  "actual_rms": {
+    "0": 17.329847731497352,
+    "90": 41.996828368983294
+  },
+  "step": 0.25,
+  "triangles": {
+    "triangles": 7958,
+    "flips": 0,
+    "p01_area_ratio": 0.9341975927635083
+  },
+  "attachments": [],
+  "solver_log": "energy_history=[19341.660949999987, 10298.128563524908, 10057.560619331556, 10019.672807105968, 10007.79749245605, 10003.658784179188, 10002.130629780942, 10001.54362004842, 10001.31114637738, 10001.216690850157, 10001.177423668456, 10001.160746477015, 10001.153516745002, 10001.150319589284, 10001.148878125372, 10001.14821598385] observation_before=19341.660949999987 observation_after=9010.160872556266\n",
+  "art_approved": false,
+  "source_blend": "/mnt/data/V859/V859_face_two_view_candidate_NOT_FINAL.blend",
+  "source_sha256": "5cff352f64d39977e4fe250318502fe190c2f126ace5a8557df00823334fd21e",
+  "reference_file": "/mnt/data/ariadne_greek_goddess_turnaround.png",
+  "reference_sha256": "3cee81ba5b0572b2a3c4346347967b8160f598f7d501b99330970ea804c04062",
+  "view_policy": "front_and_side_only",
+  "body_vertices": 20875,
+  "shape_keys": [
+    "Basis",
+    "damped_soft_tissue_0",
+    "damped_soft_tissue_1",
+    "pose_arm_corrective",
+    "V768_phase_000",
+    "V768_phase_024",
+    "V768_phase_048",
+    "V768_phase_072",
+    "V768_phase_096",
+    "V768_phase_120",
+    "V768_phase_144",
+    "V768_phase_168",
+    "V769_phase_036",
+    "V769_phase_048",
+    "V769_phase_060",
+    "V769_phase_072",
+    "V769_phase_084",
+    "V769_phase_096",
+    "V769_phase_108",
+    "V769_phase_120",
+    "V771b_contact_volume_000",
+    "V771b_contact_volume_012",
+    "V771b_contact_volume_024",
+    "V771b_contact_volume_036",
+    "V771b_contact_volume_048",
+    "V771b_contact_volume_060",
+    "V771b_contact_volume_072",
+    "V771b_contact_volume_084",
+    "V771b_contact_volume_096",
+    "V771b_contact_volume_108",
+    "V771b_contact_volume_120",
+    "V771b_contact_volume_132",
+    "V771b_contact_volume_144",
+    "V771b_contact_volume_156",
+    "V771b_contact_volume_168",
+    "V771b_contact_volume_180",
+    "V771 wrist DQ edge regularization",
+    "V772 constrained cross-sectional volume and edge solve"
+  ]
+}
