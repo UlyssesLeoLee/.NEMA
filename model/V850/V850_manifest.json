@@ -1,8 +1,8 @@
 {
   "version":"V850",
   "classification":"static_viewer_GLTF_derivative_NOT_final_art_approval",
-  "source_archive":"V842_R5 bundle",
-  "source_archive_sha256":"ebbde8084671e1c7f0e98ba6d19e41d544fc66432e53fa13e3464b56ba5b18f3",
+  "native_source_file":"V842_R5_STATIC_NOT_FINAL.blend",
+  "native_source_sha256":"ebbde8084671e1c7f0e98ba6d19e41d544fc66432e53fa13e3464b56ba5b18f3",
   "method":"spatial extrema preserving hair LOD and error bounded portable CorePBR curve conversion",
   "selected_native_groom_strands_before":79254,
   "selected_native_groom_strands_after":30444,
