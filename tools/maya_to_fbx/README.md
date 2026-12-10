@@ -8,10 +8,10 @@ pinned open-source Maya Scene IO importer.
 1. Open the repository's **Actions** tab.
 2. Select **Maya ASCII to FBX**.
 3. Choose **Run workflow**.
-4. Supply a temporary HTTPS direct-download URL to the `.ma` file. The source
+4. Supply a temporary HTTPS direct-download URL to the `完全版0707.ma` file. The source
    must be readable by GitHub's hosted runner (for Google Drive, use an
    "Anyone with the link — Viewer" link).
-5. Optionally provide the SHA-256 of the downloaded source bytes.
+5. The expected SHA-256 is pre-filled for this exact source file; keep it unchanged unless you intentionally use a different file.
 6. Download the `Complete0707-FBX` artifact after the run succeeds.
 
 The source URL is supplied as a workflow input and is not committed into the
