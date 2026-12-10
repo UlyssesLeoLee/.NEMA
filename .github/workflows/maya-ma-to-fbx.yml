@@ -1,6 +1,8 @@
 name: Maya ASCII to FBX
 
 on:
+  issues:
+    types: [opened]
   workflow_dispatch:
     inputs:
       source_url:
@@ -27,6 +29,7 @@ concurrency:
 
 jobs:
   convert:
+    if: github.event_name == 'workflow_dispatch' || (github.event.issue.user.login == 'UlyssesLeoLee' && startsWith(github.event.issue.title, '[NEMA-FBX-CONVERT]'))
     name: Import Maya scene and export FBX
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -41,9 +44,9 @@ jobs:
 
       - name: Download and validate source
         env:
-          SOURCE_URL: ${{ inputs.source_url }}
-          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
-          SOURCE_FILENAME: ${{ inputs.source_filename }}
+          SOURCE_URL: ${{ github.event.issue.body || inputs.source_url }}
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 || '2103e7dbc6c14f32b27ac39e8232c4643f88e7eb682f335e11d77f4a6eea9336' }}
+          SOURCE_FILENAME: ${{ inputs.source_filename || '完全版0707.ma' }}
         run: |
           mkdir -p out
           python tools/maya_to_fbx/download_source.py \
@@ -67,7 +70,7 @@ jobs:
 
       - name: Convert MA to FBX
         env:
-          SOURCE_FILENAME: ${{ inputs.source_filename }}
+          SOURCE_FILENAME: ${{ inputs.source_filename || '完全版0707.ma' }}
         run: |
           set -o pipefail
           SOURCE_STEM="$(basename "$SOURCE_FILENAME")"
