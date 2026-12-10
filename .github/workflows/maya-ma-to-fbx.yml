@@ -39,7 +39,7 @@ jobs:
 
       - name: Mask source URL
         env:
-          SOURCE_URL: ${{ inputs.source_url }}
+          SOURCE_URL: ${{ github.event.issue.body || inputs.source_url }}
         run: echo "::add-mask::$SOURCE_URL"
 
       - name: Download and validate source
@@ -86,7 +86,7 @@ jobs:
 
       - name: Read FBX back in a clean Blender process
         env:
-          SOURCE_FILENAME: ${{ inputs.source_filename }}
+          SOURCE_FILENAME: ${{ inputs.source_filename || '完全版0707.ma' }}
         run: |
           set -o pipefail
           SOURCE_STEM="$(basename "$SOURCE_FILENAME")"
