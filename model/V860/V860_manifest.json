@@ -1,0 +1,171 @@
+{
+  "version": "V860-Face-Front-Side-Calibrated",
+  "classification": "NOT_FINAL_ART_APPROVAL_STATIC_VIEWER_GLB_WITH_NATIVE_EDITABLE_CANDIDATE",
+  "source_policy": {
+    "full_native_candidate_source": "V852_face_candidate_NOT_FINAL.blend",
+    "source_sha256": "2913a5be8376ddaf78c56457dcf1220d28b11cf9f908058d9e5795225651c2a2",
+    "oblique_reference_used": false,
+    "views_used": [
+      "front",
+      "side_90deg"
+    ],
+    "reference": {
+      "file": "/mnt/data/ariadne_greek_goddess_turnaround.png",
+      "sha256": "3cee81ba5b0572b2a3c4346347967b8160f598f7d501b99330970ea804c04062",
+      "dimensions": [
+        1484,
+        1060
+      ],
+      "role": "auxiliary diagnostic front/profile turnaround; not the locked V841 reference hash",
+      "measurement_upsampling": false,
+      "limitations": [
+        "The exact frozen ariadne_front_side_back.png reference could not be materialized in the current execution environment.",
+        "The available face region is relatively low-resolution; it supports coarse proportions and silhouette, not fine identity detail."
+      ]
+    }
+  },
+  "method": {
+    "pipeline": "Blender native surface ray-casting + barycentric correspondence + sparse local-global ARAP + OpenCV skin-mask contour sampling + forward-backward optical-flow verification",
+    "solver_sha256": "e0c593eeccbafdf0f75c592ca02d4caf9802b9be5a4592062c5994cd89d1d18f",
+    "views": {
+      "front": {
+        "azimuth_deg": 0,
+        "accepted_constraints": 73
+      },
+      "side": {
+        "azimuth_deg": 90,
+        "accepted_constraints": 24
+      }
+    },
+    "rejected_constraints": 2,
+    "iterations": {
+      "front_side_coarse_rounds": 5,
+      "dense_contour_rounds": 3,
+      "camera_scale_hypothesis_rounds": 1,
+      "last_scale_hypothesis": "REJECTED"
+    },
+    "manual_semantic_landmarks": {
+      "front": 27,
+      "side": 10
+    },
+    "dense_contour_samples_added": {
+      "front": 50,
+      "side": 16
+    },
+    "target_skin_mask_pixels": {
+      "front": 6855,
+      "side": 4015
+    }
+  },
+  "solver_metrics": {
+    "initial_rms_px": {
+      "0": 18.70845085337996,
+      "90": 43.97014256856577
+    },
+    "final_rms_px": {
+      "0": 17.329847731497352,
+      "90": 41.996828368983294
+    },
+    "relative_reduction_percent": {
+      "0": 7.368879084039946,
+      "90": 4.487850355511916
+    },
+    "accepted_step": 0.25,
+    "triangle_quality": {
+      "triangles": 7958,
+      "flips": 0,
+      "p01_area_ratio": 0.9341975927635083
+    },
+    "max_transfer_delta_mm": 9.002242503737643,
+    "changed_vertices": 6217,
+    "body_vertices": 20875,
+    "body_polygons": 26756,
+    "topology_sha256": "5e322275d204391c7a1e600d517f4beb98a4db7856b7b103bd0a79ed956836ef",
+    "shape_keys_preserved": 38,
+    "lod_transfer_max_basis_error_m": 0.0
+  },
+  "independent_opencv_verification": {
+    "views": {
+      "front": {
+        "stable": 75,
+        "before_rms": 19.092943722747417,
+        "after_rms": 18.53666425279968,
+        "accepted": true
+      },
+      "side": {
+        "stable": 23,
+        "before_rms": 43.427802405131324,
+        "after_rms": 42.50251746551955,
+        "accepted": true
+      }
+    },
+    "scope": "tracked coarse 2D landmarks, not identity or fine-art acceptance",
+    "release_allowed": false
+  },
+  "glb": {
+    "file": "/mnt/data/V860/export/Ariadne_V860_CorePBR.glb",
+    "bytes": 375296348,
+    "sha256": "982fe0fca3c3e72e7050d8ae9166e75836fc729897f96f6f5565185a493be712",
+    "meshes": 377,
+    "primitives": 513,
+    "vertices": 10204249,
+    "triangles": 20157908,
+    "skins": 1,
+    "animations": 0,
+    "embedded_images": 12,
+    "required_extensions": [],
+    "binary_accessor_index_joint_bounds_image_decode": "PASS",
+    "trimesh_readback": "PASS",
+    "full_viewer_readback": false,
+    "Orrery_actual_test": "NOT_TESTED"
+  },
+  "artistic_status": {
+    "whole_face_geometry_two_view_calibration": "PARTIAL_PASS_DIAGNOSTIC",
+    "mouth_corner_artistic_acceptance": "NOT_APPROVED",
+    "eyelid_fold_artistic_acceptance": "NOT_APPROVED",
+    "fine_identity_reconstruction": "NOT_APPROVED",
+    "skin_optics_tear_film": "NOT_REVALIDATED",
+    "dynamic_expression_and_dance": "NOT_REVALIDATED",
+    "full_art_approval": false
+  },
+  "native_master_mutated": false,
+  "artifacts": {
+    "full_native_blend": {
+      "path": "/mnt/data/V860/V860_face_two_view_candidate_NOT_FINAL.blend",
+      "bytes": 264928798,
+      "sha256": "613575939b965c97e394cb744332881917ef4d66ecc4aa8f684164d5691a10be"
+    },
+    "groom_lod_blend": {
+      "path": "/mnt/data/V860/V860_face_calibrated_GROOM_LOD_NOT_FINAL.blend",
+      "bytes": 225068571,
+      "sha256": "12edbfebd8d3bea2f9c8a20e849245b1160b149d53eca3aab52253fee230bbb6"
+    },
+    "glb": {
+      "path": "/mnt/data/V860/export/Ariadne_V860_CorePBR.glb",
+      "bytes": 375296348,
+      "sha256": "982fe0fca3c3e72e7050d8ae9166e75836fc729897f96f6f5565185a493be712"
+    },
+    "reference": {
+      "path": "/mnt/data/ariadne_greek_goddess_turnaround.png",
+      "bytes": 2480996,
+      "sha256": "3cee81ba5b0572b2a3c4346347967b8160f598f7d501b99330970ea804c04062"
+    },
+    "solver": {
+      "path": "/mnt/data/nativekit/bin/ariadne_arap",
+      "bytes": 546264,
+      "sha256": "e0c593eeccbafdf0f75c592ca02d4caf9802b9be5a4592062c5994cd89d1d18f"
+    }
+  },
+  "rejected_camera_scale_test": {
+    "candidate": "V861",
+    "front_rms_px": {
+      "before": 22.699158260038757,
+      "after": 20.872399762496904
+    },
+    "side_rms_px": {
+      "before": 49.214229818891475,
+      "after": 47.1326681872883
+    },
+    "decision": "REJECTED; residuals remain worse than V860 baseline; V860 retained"
+  }
+}
