@@ -48,8 +48,7 @@ jobs:
           python tools/maya_to_fbx/download_source.py \
             --url "$SOURCE_URL" \
             --output "$RUNNER_TEMP/source.ma" \
-            --sha256 "$EXPECTED_SHA256" \
-            --filename "$SOURCE_FILENAME"
+            --sha256 "$EXPECTED_SHA256"
 
       - name: Install Blender 4.5.3 LTS
         run: |
@@ -66,22 +65,32 @@ jobs:
           git -C "$RUNNER_TEMP/maya-scene-io" checkout 076671765ae70e732017dfc44fd2715bbef101ab
 
       - name: Convert MA to FBX
+        env:
+          SOURCE_FILENAME: ${{ inputs.source_filename }}
         run: |
           set -o pipefail
+          SOURCE_STEM="$(basename "$SOURCE_FILENAME")"
+          SOURCE_STEM="${SOURCE_STEM%.*}"
+          OUTPUT_FBX="$GITHUB_WORKSPACE/out/${SOURCE_STEM}.fbx"
           blender --background --factory-startup \
             --python tools/maya_to_fbx/convert_blender.py -- \
             --source "$RUNNER_TEMP/source.ma" \
             --addon-root "$RUNNER_TEMP/maya-scene-io" \
-            --output "$GITHUB_WORKSPACE/out/Complete0707.fbx" \
+            --output "$OUTPUT_FBX" \
             --report "$GITHUB_WORKSPACE/out/conversion_report.json" \
             2>&1 | tee "$GITHUB_WORKSPACE/out/conversion.log"
 
       - name: Read FBX back in a clean Blender process
+        env:
+          SOURCE_FILENAME: ${{ inputs.source_filename }}
         run: |
           set -o pipefail
+          SOURCE_STEM="$(basename "$SOURCE_FILENAME")"
+          SOURCE_STEM="${SOURCE_STEM%.*}"
+          OUTPUT_FBX="$GITHUB_WORKSPACE/out/${SOURCE_STEM}.fbx"
           blender --background --factory-startup \
             --python tools/maya_to_fbx/verify_fbx.py -- \
-            --fbx "$GITHUB_WORKSPACE/out/Complete0707.fbx" \
+            --fbx "$OUTPUT_FBX" \
             --conversion-report "$GITHUB_WORKSPACE/out/conversion_report.json" \
             --report "$GITHUB_WORKSPACE/out/fbx_readback.json" \
             2>&1 | tee "$GITHUB_WORKSPACE/out/readback.log"
@@ -92,7 +101,7 @@ jobs:
         with:
           name: Complete0707-FBX
           path: |
-            out/Complete0707.fbx
+            out/*.fbx
             out/conversion_report.json
             out/fbx_readback.json
             out/conversion.log
