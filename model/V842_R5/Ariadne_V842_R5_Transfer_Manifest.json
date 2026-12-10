@@ -1,0 +1,116 @@
+{
+  "version": "V842_R5",
+  "classification": "static viewing LOD plus full native master for future animation",
+  "groups": [
+    {
+      "output": "Ariadne_V842_R5_Visual_LOD_STATIC.glb",
+      "bytes": 405126820,
+      "sha256": "c8dae6de30f036b9a7113cec3c8e05bc417bb90e7308573baa15783408a4c424",
+      "parts": [
+        {
+          "zip": "Ariadne_V842_R5_GLB_part01.zip",
+          "zip_bytes": 67108990,
+          "zip_sha256": "fc71d241bdfa73810aa81bdb915e6ba50de62f90a9a401a811e6ef67b0ca6df7",
+          "member": "GLB.part01.bin",
+          "member_bytes": 67108864,
+          "member_sha256": "95e98defcb841063a3ebd85a77e02f11c75fbc4843c35b27bffea33762c1cbcb"
+        },
+        {
+          "zip": "Ariadne_V842_R5_GLB_part02.zip",
+          "zip_bytes": 67108990,
+          "zip_sha256": "be5d22fb21c3f2301c5363fb6ef71f81ccad31b9215dd956473253296913b8e0",
+          "member": "GLB.part02.bin",
+          "member_bytes": 67108864,
+          "member_sha256": "b8d10681f5b0eea4a84481cc56e6645f3221415f15d2d884146e816526855211"
+        },
+        {
+          "zip": "Ariadne_V842_R5_GLB_part03.zip",
+          "zip_bytes": 67108990,
+          "zip_sha256": "ff8c1cdd4e0d707a5f241d190930728ec670ddb8c437258abd02769dcca6c493",
+          "member": "GLB.part03.bin",
+          "member_bytes": 67108864,
+          "member_sha256": "aa022718bd03b0a92d684813fd86b42cad54bbc92256b418672f517cb14a7364"
+        },
+        {
+          "zip": "Ariadne_V842_R5_GLB_part04.zip",
+          "zip_bytes": 67108990,
+          "zip_sha256": "de6549193b95df40ea73346de72eed857cccefe11cc1e337ad44213695813bbd",
+          "member": "GLB.part04.bin",
+          "member_bytes": 67108864,
+          "member_sha256": "bc9499698ded0c4427e90e95f927e89c5b09af9c0326ad1e30bd5d92c239ca76"
+        },
+        {
+          "zip": "Ariadne_V842_R5_GLB_part05.zip",
+          "zip_bytes": 67108990,
+          "zip_sha256": "ebf0e28789b039b017e589568f00b4440b1c0a6b8f5f0bacef797168e8ec1f74",
+          "member": "GLB.part05.bin",
+          "member_bytes": 67108864,
+          "member_sha256": "bf2d222b834efdba8a19c9e67f4648d4af9c7cfcf12c1bb66fd2daf26ce2e20e"
+        },
+        {
+          "zip": "Ariadne_V842_R5_GLB_part06.zip",
+          "zip_bytes": 67108990,
+          "zip_sha256": "147daab929aac48adb995b7074b702ea06b913baf34d812cb7200c50110c1e50",
+          "member": "GLB.part06.bin",
+          "member_bytes": 67108864,
+          "member_sha256": "5f524fe2def424ec21b2d8c7d0c4b711632fba87b350dd90190975fceeaa70b9"
+        },
+        {
+          "zip": "Ariadne_V842_R5_GLB_part07.zip",
+          "zip_bytes": 2473762,
+          "zip_sha256": "297a2dc551c9035859a924ca885bf7f97d5d503e12303708390f13e04333b13e",
+          "member": "GLB.part07.bin",
+          "member_bytes": 2473636,
+          "member_sha256": "0bd37cc12a353a206ac8cab9bda683f8fa1f37e18237c8453ec81bdf1af38d2b"
+        }
+      ]
+    },
+    {
+      "output": "Ariadne_V842_R5_Master_Recovery.zip",
+      "bytes": 266052166,
+      "sha256": "8db0d540bc2f9e25a594b4a550784d99ec59d6ba4fe6216a8bb04bf968ae416e",
+      "parts": [
+        {
+          "zip": "Ariadne_V842_R5_Master_part01.zip",
+          "zip_bytes": 67108996,
+          "zip_sha256": "2ad71a89d53497257e0648d67d866d859bdfdcd9205972b685c64783a1a9433e",
+          "member": "Master.part01.bin",
+          "member_bytes": 67108864,
+          "member_sha256": "29e925ac0fad78c9b632da6763c85b803e53f69adf926fbd9f3511ce243b7a6c"
+        },
+        {
+          "zip": "Ariadne_V842_R5_Master_part02.zip",
+          "zip_bytes": 67108996,
+          "zip_sha256": "377ccb94a1addcda054c93faa407049c1eefadf38d70cc336107932064d467b9",
+          "member": "Master.part02.bin",
+          "member_bytes": 67108864,
+          "member_sha256": "23697703387ad6a9c80a649d8af844348ec09f00f06884eb5c6c360eb26137bc"
+        },
+        {
+          "zip": "Ariadne_V842_R5_Master_part03.zip",
+          "zip_bytes": 67108996,
+          "zip_sha256": "5d691669d41f8339a0ad803c16ebbbf69f52d702c5d8da9b11e85ecafdedea2f",
+          "member": "Master.part03.bin",
+          "member_bytes": 67108864,
+          "member_sha256": "3735886de68faf313f5c4fdabd464722c00e467bfadebd7c629e85da44f7463f"
+        },
+        {
+          "zip": "Ariadne_V842_R5_Master_part04.zip",
+          "zip_bytes": 64725706,
+          "zip_sha256": "459a1cfdbf851dda328cc7f4c5f36a5e13dd9ff8acacca95fd145ee02f6814f6",
+          "member": "Master.part04.bin",
+          "member_bytes": 64725574,
+          "member_sha256": "8b1c014c071159223dc8a3c9228782bf96db25969ff0f678d8fc43a4e59c475b"
+        }
+      ]
+    }
+  ],
+  "yaml": {
+    "file": "Ariadne_V842_R5_Complete_Authority.yaml",
+    "sha256": "3b173b300d5bcdaee52c60c553df21a70ea4932998b404344789aa5e72391812"
+  },
+  "audit": {
+    "file": "Ariadne_V842_R5_Optimization_Audit.json",
+    "sha256": "735f2fe749a28d607dffa95c29cf37e3ff5aca6131f60943f2b59e0aef354c4f"
+  }
+}

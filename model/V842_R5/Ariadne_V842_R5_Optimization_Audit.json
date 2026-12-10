@@ -1,0 +1,2137 @@
+{
+  "version": "V842_R5",
+  "pose_waist": {
+    "source": "V841_R2_STATIC_NOT_FINAL.blend",
+    "baseline": {
+      "ball": 0,
+      "armL": 0,
+      "armR": 5,
+      "cloth": [
+        0,
+        0
+      ],
+      "near": 119
+    },
+    "pose_trials": [
+      {
+        "side": "R",
+        "angles": [
+          0,
+          30,
+          0
+        ],
+        "check": {
+          "ball": 0,
+          "armL": 0,
+          "armR": 0,
+          "cloth": [
+            0,
+            0
+          ],
+          "near": 123
+        },
+        "adoptable": true
+      },
+      {
+        "side": "L",
+        "angles": [
+          10,
+          8,
+          0
+        ],
+        "check": {
+          "ball": 0,
+          "armL": 177,
+          "armR": 0,
+          "cloth": [
+            0,
+            404
+          ],
+          "near": 123
+        },
+        "adoptable": false
+      },
+      {
+        "side": "L",
+        "angles": [
+          -10,
+          8,
+          0
+        ],
+        "check": {
+          "ball": 0,
+          "armL": 0,
+          "armR": 0,
+          "cloth": [
+            74,
+            0
+          ],
+          "near": 123
+        },
+        "adoptable": false
+      },
+      {
+        "side": "L",
+        "angles": [
+          0,
+          8,
+          0
+        ],
+        "check": {
+          "ball": 0,
+          "armL": 0,
+          "armR": 0,
+          "cloth": [
+            12,
+            0
+          ],
+          "near": 123
+        },
+        "adoptable": false
+      },
+      {
+        "side": "L",
+        "angles": [
+          12,
+          -5,
+          0
+        ],
+        "check": {
+          "ball": 0,
+          "armL": 0,
+          "armR": 0,
+          "cloth": [
+            0,
+            0
+          ],
+          "near": 123
+        },
+        "adoptable": true
+      }
+    ],
+    "release_allowed": false,
+    "pose_compensated_textiles": [
+      {
+        "name": "V742 sewn terminal -1 360",
+        "max_mm": 1.7486562618210464
+      },
+      {
+        "name": "V714 independent structured corset cup shell.001",
+        "max_mm": 56.31701461274314
+      },
+      {
+        "name": "V720 smooth neckline and lower gold binding.001",
+        "max_mm": 44.947784230204874
+      },
+      {
+        "name": "V721 continuous fitted V waist belt.001",
+        "max_mm": 36.04867921200274
+      },
+      {
+        "name": "V721 raised gold belt borders.001",
+        "max_mm": 46.52678666397754
+      },
+      {
+        "name": "V721 raised laurel belt filigree.001",
+        "max_mm": 48.74985176354861
+      },
+      {
+        "name": "V742 sewn terminal 1 360.001",
+        "max_mm": 0.6564828180486788
+      },
+      {
+        "name": "V838 bodice raised golden laurel embroidery",
+        "max_mm": 19.05026301791236
+      }
+    ],
+    "pose_after": {
+      "ball": 0,
+      "armL": 0,
+      "armR": 0,
+      "cloth": [
+        0,
+        0
+      ],
+      "near": 123
+    },
+    "wrists": {
+      "L": [
+        0.32640305161476135,
+        -0.022209208458662033,
+        1.0415065288543701
+      ],
+      "R": [
+        -0.5262439250946045,
+        -0.12136594951152802,
+        1.4640536308288574
+      ]
+    },
+    "panel_trials": [
+      {
+        "side": -1,
+        "margin_mm": 7.0,
+        "overlaps": [
+          0,
+          6,
+          0
+        ]
+      },
+      {
+        "side": -1,
+        "margin_mm": 12.0,
+        "overlaps": [
+          0,
+          4,
+          0
+        ]
+      },
+      {
+        "side": -1,
+        "margin_mm": 19.0,
+        "overlaps": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "side": 1,
+        "margin_mm": 7.0,
+        "overlaps": [
+          0,
+          82,
+          0,
+          0
+        ]
+      },
+      {
+        "side": 1,
+        "margin_mm": 12.0,
+        "overlaps": [
+          0,
+          64,
+          0,
+          0
+        ]
+      },
+      {
+        "side": 1,
+        "margin_mm": 19.0,
+        "overlaps": [
+          0,
+          36,
+          0,
+          0
+        ]
+      },
+      {
+        "side": 1,
+        "margin_mm": 28.0,
+        "overlaps": [
+          0,
+          12,
+          0,
+          0
+        ]
+      },
+      {
+        "side": 1,
+        "margin_mm": 45.0,
+        "overlaps": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "new_couture_adopted": true,
+    "new_panel_actual_checks": {
+      "V842 gathered flowing organza -1": [
+        0,
+        0,
+        0
+      ],
+      "V842 gathered flowing organza 1": [
+        0,
+        0,
+        0
+      ]
+    },
+    "thread_trials": [
+      {
+        "gain": 1.0,
+        "overlaps": [
+          0,
+          0,
+          0,
+          34,
+          0
+        ]
+      },
+      {
+        "gain": 0.8,
+        "overlaps": [
+          0,
+          0,
+          0,
+          24,
+          0
+        ]
+      },
+      {
+        "gain": 0.65,
+        "overlaps": [
+          0,
+          0,
+          0,
+          24,
+          0
+        ]
+      }
+    ],
+    "final": {
+      "ball": 0,
+      "armL": 0,
+      "armR": 0,
+      "cloth": [
+        0,
+        0
+      ],
+      "near": 123
+    },
+    "shape_keys": 38,
+    "new_objects": 76,
+    "scope": "Independent silhouette redesign: static pose and fitted polar gathered overskirt; no dynamic cloth or artistic release. Feet and hair unchanged.",
+    "thread_rebuild": [
+      {
+        "depth": 0.37,
+        "overlaps": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "thread_adopted": true,
+    "thread_anchors": [
+      [
+        -0.57376808787069,
+        -0.1806266323020893,
+        1.560633361339569
+      ],
+      [
+        -0.04,
+        -0.2810000112056732,
+        0.003
+      ]
+    ],
+    "waist_seam_measurements": [
+      {
+        "name": "V842 gathered flowing organza -1",
+        "median_belt_gap_mm": 17.574185505509377,
+        "max_belt_gap_mm": 19.55546624958515,
+        "median_skin_gap_mm": 33.375199884176254
+      },
+      {
+        "name": "V842 gathered flowing organza 1",
+        "median_belt_gap_mm": 43.750301003456116,
+        "max_belt_gap_mm": 45.43650150299072,
+        "median_skin_gap_mm": 62.27947771549225
+      }
+    ],
+    "seam_refinement": [
+      {
+        "panel": "V842 gathered flowing organza -1",
+        "before_mm": 17.574185505509377,
+        "after_mm": 4.4065178371965885,
+        "trials": [
+          {
+            "shrink_mm": 40.0,
+            "overlap": [
+              139,
+              741,
+              42,
+              0,
+              0
+            ],
+            "gap_mm": 16.841018572449684,
+            "accepted": false
+          },
+          {
+            "shrink_mm": 30.0,
+            "overlap": [
+              0,
+              660,
+              358,
+              0,
+              0
+            ],
+            "gap_mm": 8.246722631156445,
+            "accepted": false
+          },
+          {
+            "shrink_mm": 22.0,
+            "overlap": [
+              0,
+              0,
+              100,
+              0,
+              0
+            ],
+            "gap_mm": 2.896188059821725,
+            "accepted": false
+          },
+          {
+            "shrink_mm": 15.0,
+            "overlap": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap_mm": 4.4065178371965885,
+            "accepted": true
+          },
+          {
+            "shrink_mm": 9.0,
+            "overlap": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap_mm": 9.467516094446182,
+            "accepted": true
+          },
+          {
+            "shrink_mm": 5.0,
+            "overlap": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap_mm": 13.031425885856152,
+            "accepted": true
+          }
+        ]
+      },
+      {
+        "panel": "V842 gathered flowing organza 1",
+        "before_mm": 43.750301003456116,
+        "after_mm": 5.697481334209442,
+        "trials": [
+          {
+            "shrink_mm": 40.0,
+            "overlap": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap_mm": 5.697481334209442,
+            "accepted": true
+          },
+          {
+            "shrink_mm": 30.0,
+            "overlap": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap_mm": 15.235173515975475,
+            "accepted": true
+          },
+          {
+            "shrink_mm": 22.0,
+            "overlap": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap_mm": 22.72920124232769,
+            "accepted": true
+          },
+          {
+            "shrink_mm": 15.0,
+            "overlap": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap_mm": 29.455099254846573,
+            "accepted": true
+          },
+          {
+            "shrink_mm": 9.0,
+            "overlap": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap_mm": 35.105444490909576,
+            "accepted": true
+          },
+          {
+            "shrink_mm": 5.0,
+            "overlap": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap_mm": 38.930270820856094,
+            "accepted": true
+          }
+        ]
+      }
+    ],
+    "relaxed_arm_trials": [
+      {
+        "target": [
+          0.27,
+          -0.19,
+          1.035
+        ],
+        "pole": [
+          0.27,
+          -0.16,
+          1.22
+        ],
+        "overlap": [
+          0,
+          68,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.061607436180114765
+      },
+      {
+        "target": [
+          0.27,
+          -0.19,
+          1.035
+        ],
+        "pole": [
+          0.29,
+          -0.12,
+          1.22
+        ],
+        "overlap": [
+          0,
+          12,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.09334610933065415
+      },
+      {
+        "target": [
+          0.27,
+          -0.19,
+          1.035
+        ],
+        "pole": [
+          0.29,
+          0.04,
+          1.22
+        ],
+        "overlap": [
+          11,
+          134,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.04296780908107759
+      },
+      {
+        "target": [
+          0.28,
+          -0.2,
+          1.02
+        ],
+        "pole": [
+          0.27,
+          -0.16,
+          1.22
+        ],
+        "overlap": [
+          0,
+          146,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.044425847470760366
+      },
+      {
+        "target": [
+          0.28,
+          -0.2,
+          1.02
+        ],
+        "pole": [
+          0.29,
+          -0.12,
+          1.22
+        ],
+        "overlap": [
+          0,
+          76,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.06672162270545959
+      },
+      {
+        "target": [
+          0.28,
+          -0.2,
+          1.02
+        ],
+        "pole": [
+          0.29,
+          0.04,
+          1.22
+        ],
+        "overlap": [
+          19,
+          198,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.03284662893414497
+      },
+      {
+        "target": [
+          0.29,
+          -0.22,
+          1.025
+        ],
+        "pole": [
+          0.27,
+          -0.16,
+          1.22
+        ],
+        "overlap": [
+          0,
+          140,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.050493366330862044
+      },
+      {
+        "target": [
+          0.29,
+          -0.22,
+          1.025
+        ],
+        "pole": [
+          0.29,
+          -0.12,
+          1.22
+        ],
+        "overlap": [
+          0,
+          106,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.0646503441631794
+      },
+      {
+        "target": [
+          0.29,
+          -0.22,
+          1.025
+        ],
+        "pole": [
+          0.29,
+          0.04,
+          1.22
+        ],
+        "overlap": [
+          15,
+          216,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.037645103842020036
+      },
+      {
+        "target": [
+          0.3,
+          -0.23,
+          1.04
+        ],
+        "pole": [
+          0.27,
+          -0.16,
+          1.22
+        ],
+        "overlap": [
+          0,
+          68,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.07083156189322472
+      },
+      {
+        "target": [
+          0.3,
+          -0.23,
+          1.04
+        ],
+        "pole": [
+          0.29,
+          -0.12,
+          1.22
+        ],
+        "overlap": [
+          0,
+          70,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.08485250553488731
+      },
+      {
+        "target": [
+          0.3,
+          -0.23,
+          1.04
+        ],
+        "pole": [
+          0.29,
+          0.04,
+          1.22
+        ],
+        "overlap": [
+          12,
+          186,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.05090769460797309
+      },
+      {
+        "target": [
+          0.3,
+          -0.16,
+          1.0
+        ],
+        "pole": [
+          0.27,
+          -0.16,
+          1.22
+        ],
+        "overlap": [
+          13,
+          208,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.029756789714097977
+      },
+      {
+        "target": [
+          0.3,
+          -0.16,
+          1.0
+        ],
+        "pole": [
+          0.29,
+          -0.12,
+          1.22
+        ],
+        "overlap": [
+          2,
+          144,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.04697467839717864
+      },
+      {
+        "target": [
+          0.3,
+          -0.16,
+          1.0
+        ],
+        "pole": [
+          0.29,
+          0.04,
+          1.22
+        ],
+        "overlap": [
+          17,
+          206,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.032380095183849336
+      },
+      {
+        "target": [
+          0.29,
+          0.08,
+          1.015
+        ],
+        "pole": [
+          0.27,
+          -0.16,
+          1.22
+        ],
+        "overlap": [
+          19,
+          184,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.04659571757912635
+      },
+      {
+        "target": [
+          0.29,
+          0.08,
+          1.015
+        ],
+        "pole": [
+          0.29,
+          -0.12,
+          1.22
+        ],
+        "overlap": [
+          9,
+          134,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.05891583709418774
+      },
+      {
+        "target": [
+          0.29,
+          0.08,
+          1.015
+        ],
+        "pole": [
+          0.29,
+          0.04,
+          1.22
+        ],
+        "overlap": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": true,
+        "score": 0.1107856117039919
+      },
+      {
+        "target": [
+          0.3,
+          0.07,
+          1.025
+        ],
+        "pole": [
+          0.27,
+          -0.16,
+          1.22
+        ],
+        "overlap": [
+          13,
+          188,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.05276577396690846
+      },
+      {
+        "target": [
+          0.3,
+          0.07,
+          1.025
+        ],
+        "pole": [
+          0.29,
+          -0.12,
+          1.22
+        ],
+        "overlap": [
+          8,
+          116,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.06661727687716484
+      },
+      {
+        "target": [
+          0.3,
+          0.07,
+          1.025
+        ],
+        "pole": [
+          0.29,
+          0.04,
+          1.22
+        ],
+        "overlap": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": true,
+        "score": 0.12570681123435498
+      },
+      {
+        "target": [
+          0.31,
+          0.06,
+          1.02
+        ],
+        "pole": [
+          0.27,
+          -0.16,
+          1.22
+        ],
+        "overlap": [
+          13,
+          174,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.05618874783068895
+      },
+      {
+        "target": [
+          0.31,
+          0.06,
+          1.02
+        ],
+        "pole": [
+          0.29,
+          -0.12,
+          1.22
+        ],
+        "overlap": [
+          9,
+          116,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": false,
+        "score": 0.06915666180104017
+      },
+      {
+        "target": [
+          0.31,
+          0.06,
+          1.02
+        ],
+        "pole": [
+          0.29,
+          0.04,
+          1.22
+        ],
+        "overlap": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "accepted": true,
+        "score": 0.11994693985581399
+      }
+    ],
+    "relaxed_arm_adopted": true,
+    "left_wrist": [
+      0.29000014066696167,
+      0.0799999013543129,
+      1.0150001049041748
+    ],
+    "left_elbow": [
+      0.3207855820655823,
+      0.04019630327820778,
+      1.245125412940979
+    ],
+    "final_exact": {
+      "V714 independent structured corset cup shell.001": 0,
+      "V714 fitted slit skirt with complete rear train.001": 0,
+      "V760 Ariadne wound gold thread sphere | wrist child | closed go": 0,
+      "V842R4 continuous illuminated golden thread": 0,
+      "V842 gathered flowing organza -1": 0,
+      "V842 gathered flowing organza 1": 0
+    },
+    "panel_pair_overlap": 0
+  },
+  "groom_lod": [
+    {
+      "name": "V809 coherent rear curl 00 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.8119279518723488,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 01 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.7984693511389196,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 02 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.7967178244143724,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 03 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.8162453304976225,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 04 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.788787379860878,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 05 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.8119014673866332,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 06 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.8029618766158819,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 07 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6803234573453665,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 08 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6708070868626237,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 09 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6804504664614797,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 10 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.677397707477212,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 11 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6694042240269482,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 12 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6835165550000966,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 13 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6733371992595494,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 14 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6740927929058671,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 15 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6782834534533322,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 16 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6842538714408875,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 17 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6764460122212768,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 18 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6728649022988975,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 19 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6658554193563759,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 20 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6879540160298347,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 21 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.7849434041418135,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 22 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.8047448354773223,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 23 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.7997381035238504,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 24 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.8057276718318462,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 25 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.7991138263605535,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 26 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.7963230018503964,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 27 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.80209068255499,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 28 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6798799149692059,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 29 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6825427408330142,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 30 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6751547916792333,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 31 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6681279628537595,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 32 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6776255904696882,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 33 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6866001640446484,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 34 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6661516963504255,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 35 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6923300097696483,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 36 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6810592603869736,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 37 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6770345498807728,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 38 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6809898768551648,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 39 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6657947087660432,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 40 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6926654023118317,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 41 | native",
+      "before": 260,
+      "after": 78,
+      "source_points": 18720,
+      "retained_points": 5616,
+      "max_feature_rms_mm": 0.6747389561496675,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 66 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.7120766676962376,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 67 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6644378299824893,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 68 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6637584301643074,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 69 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6874612881802022,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 70 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6617106264457107,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 71 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6754088099114597,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 72 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6651279400102794,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 73 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6744370912201703,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 74 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6991307018324733,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 75 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6708280998282135,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 76 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6746368017047644,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 77 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6703778635710478,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 78 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6673842435702682,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 79 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.676318013574928,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 80 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6975408177822828,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 81 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.667231681291014,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 82 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6776800146326423,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 83 | native",
+      "before": 210,
+      "after": 63,
+      "source_points": 15120,
+      "retained_points": 4536,
+      "max_feature_rms_mm": 0.6823984440416098,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 84 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6013520760461688,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 85 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.5777641199529171,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 86 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.5944939330220222,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 87 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.5893417401239276,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 88 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6033759564161301,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 89 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.612494710367173,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 90 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6092960829846561,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 91 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.5856493371538818,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 92 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.5971452919766307,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 93 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6021035951562226,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 94 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6623953231610358,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 95 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6435737013816833,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 96 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6473272806033492,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 97 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6374765653163195,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 98 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6494284025393426,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 99 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6530379760079086,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 100 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6385671440511942,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 101 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6610063137486577,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 102 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6856945692561567,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 103 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6624740199185908,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 104 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.7146721472963691,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 105 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.7071333238855004,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 106 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.7186074508354068,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 107 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.7373236585408449,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 108 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.7339844014495611,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 109 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.7051801076158881,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 110 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.7097210036590695,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 111 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.7016434683464468,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 112 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.6887798081152141,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V809 coherent rear curl 113 | native",
+      "before": 300,
+      "after": 90,
+      "source_points": 22800,
+      "retained_points": 6840,
+      "max_feature_rms_mm": 0.7107656565494835,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V816 crown rooted fine strands",
+      "before": 19140,
+      "after": 8039,
+      "source_points": 459360,
+      "retained_points": 192936,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5430143051552279
+    },
+    {
+      "name": "V822R3 lateral scalp layered curl -1",
+      "before": 3300,
+      "after": 1386,
+      "source_points": 237600,
+      "retained_points": 99792,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5430334996209192
+    },
+    {
+      "name": "V822R3 lateral scalp layered curl 1",
+      "before": 6594,
+      "after": 2770,
+      "source_points": 474768,
+      "retained_points": 199440,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5428886593537638
+    },
+    {
+      "name": "V823 swept crown individual rooted strands",
+      "before": 10038,
+      "after": 4216,
+      "source_points": 301140,
+      "retained_points": 126480,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5430261797102949
+    },
+    {
+      "name": "V835R2 bilateral part S strands 0",
+      "before": 1600,
+      "after": 672,
+      "source_points": 115200,
+      "retained_points": 48384,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5430334996209192
+    },
+    {
+      "name": "V835R2 bilateral part S strands 1",
+      "before": 1600,
+      "after": 672,
+      "source_points": 115200,
+      "retained_points": 48384,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5430334996209192
+    },
+    {
+      "name": "V835R2 bilateral part S strands 2",
+      "before": 833,
+      "after": 350,
+      "source_points": 59976,
+      "retained_points": 25200,
+      "max_feature_rms_mm": 0.173890934092924,
+      "max_radius_scale": 1.85
+    },
+    {
+      "name": "V835R3 dense individual part coverage 0",
+      "before": 2000,
+      "after": 840,
+      "source_points": 144000,
+      "retained_points": 60480,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5430334996209192
+    },
+    {
+      "name": "V835R3 dense individual part coverage 1",
+      "before": 2000,
+      "after": 840,
+      "source_points": 144000,
+      "retained_points": 60480,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5430334996209192
+    },
+    {
+      "name": "V835R3 dense individual part coverage 2",
+      "before": 2000,
+      "after": 840,
+      "source_points": 144000,
+      "retained_points": 60480,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5430334996209192
+    },
+    {
+      "name": "V835R3 dense individual part coverage 3",
+      "before": 2000,
+      "after": 840,
+      "source_points": 144000,
+      "retained_points": 60480,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5430334996209192
+    },
+    {
+      "name": "V835R3 dense individual part coverage 4",
+      "before": 2000,
+      "after": 840,
+      "source_points": 144000,
+      "retained_points": 60480,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5430334996209192
+    },
+    {
+      "name": "V835R3 dense individual part coverage 5",
+      "before": 2000,
+      "after": 840,
+      "source_points": 144000,
+      "retained_points": 60480,
+      "max_feature_rms_mm": null,
+      "max_radius_scale": 1.5430334996209192
+    },
+    {
+      "name": "V835R3 dense individual part coverage 6",
+      "before": 449,
+      "after": 189,
+      "source_points": 32328,
+      "retained_points": 13608,
+      "max_feature_rms_mm": 1.2767431326210499,
+      "max_radius_scale": 1.85
+    }
+  ],
+  "structure": {
+    "file": "Ariadne_V842_R5_Visual_LOD_STATIC.glb",
+    "bytes": 405126820,
+    "sha256": "c8dae6de30f036b9a7113cec3c8e05bc417bb90e7308573baa15783408a4c424",
+    "required_extensions": [],
+    "mesh_objects": 377,
+    "vertex_count": 11596745,
+    "triangle_count": 22942900,
+    "primitive_count": 516,
+    "skin_count": 1,
+    "animations": 0,
+    "images": [
+      {
+        "name": "Skin_MicroNormal_4K",
+        "size": [
+          4096,
+          4096
+        ],
+        "mime": "image/png"
+      },
+      {
+        "name": "Skin_BaseColor_4K",
+        "size": [
+          4096,
+          4096
+        ],
+        "mime": "image/png"
+      },
+      {
+        "name": "Skin_RoughnessMetallic_4K",
+        "size": [
+          4096,
+          4096
+        ],
+        "mime": "image/png"
+      },
+      {
+        "name": "skirt_normal",
+        "size": [
+          2048,
+          2048
+        ],
+        "mime": "image/png"
+      },
+      {
+        "name": "skirt_base_V811_ivory",
+        "size": [
+          2048,
+          2048
+        ],
+        "mime": "image/png"
+      },
+      {
+        "name": "skirt_orm_v738",
+        "size": [
+          2048,
+          2048
+        ],
+        "mime": "image/png"
+      },
+      {
+        "name": "corset_normal",
+        "size": [
+          2048,
+          2048
+        ],
+        "mime": "image/png"
+      },
+      {
+        "name": "corset_base_V811_ivory",
+        "size": [
+          2048,
+          2048
+        ],
+        "mime": "image/png"
+      },
+      {
+        "name": "corset_orm_v738",
+        "size": [
+          2048,
+          2048
+        ],
+        "mime": "image/png"
+      },
+      {
+        "name": "ribbon_normal",
+        "size": [
+          2048,
+          2048
+        ],
+        "mime": "image/png"
+      },
+      {
+        "name": "ribbon_base_V811_ivory",
+        "size": [
+          2048,
+          2048
+        ],
+        "mime": "image/png"
+      },
+      {
+        "name": "ribbon_orm_v738",
+        "size": [
+          2048,
+          2048
+        ],
+        "mime": "image/png"
+      }
+    ],
+    "checks": "header, buffer ranges, finite values, indices, joint bounds, embedded image decoding passed",
+    "full_viewer_readback": false
+  },
+  "independent_readback": {
+    "reader": "trimesh 4.11.1",
+    "file": "Ariadne_V842_R5_Visual_LOD_STATIC.glb",
+    "geometries": 516,
+    "vertices": 11596745,
+    "faces": 22942900,
+    "load_seconds": 5.741767347999485,
+    "peak_rss_mb": 1541.3828125,
+    "scope": "independent complete mesh scene load, not skinned animation evaluation or GPU rendering"
+  },
+  "native_render_differences": [
+    {
+      "view": "front",
+      "mean_absolute_rgb_8bit": 1.079674243927002,
+      "p95_absolute_rgb_8bit": 2.0,
+      "pixels_with_any_channel_delta_gt_20_pct": 2.5510204081632653
+    },
+    {
+      "view": "threequarter",
+      "mean_absolute_rgb_8bit": 0.983967125415802,
+      "p95_absolute_rgb_8bit": 2.0,
+      "pixels_with_any_channel_delta_gt_20_pct": 2.13687818877551
+    }
+  ],
+  "limitations": [
+    "native comparison only, not optical equivalence of GLB",
+    "no dance animation or shared dynamic groom skin exported",
+    "full source skin and scalp retained",
+    "no full GPU viewer test",
+    "not final artistic approval"
+  ]
+}
