@@ -1,0 +1,19 @@
+2to3 PROPRIETARY NON-COMMERCIAL LICENSE
+
+Copyright (c) 2026 Ulysses Leo Lee. All rights reserved.
+
+The Software may be used only for personal, non-commercial evaluation.
+No commercial use is permitted without a separate written commercial
+license purchased directly from the author.
+
+Commercial use includes business or internal operational use, SaaS,
+hosting, consulting, resale, product integration, and any use intended
+to generate revenue or commercial advantage.
+
+Copying, modifying, redistributing, sublicensing, or providing the
+Software or derivative works to third parties requires the author's
+prior written permission.
+
+No rights are granted by implication. Third-party components remain
+subject to their own licenses. THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND.
