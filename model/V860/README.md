@@ -22,3 +22,12 @@ V860 applies a conservative native-geometry calibration using only the front and
 
 ## Important limitations
 The exact frozen V841 front/side reference could not be materialized in the current execution environment. The available Greek Goddess turnaround is used only as an auxiliary diagnostic target. Face-region resolution is limited. Fine identity, final mouth-corner artistry, eyelid-fold artistry, dynamic expression, dance, and Orrery rendering remain unapproved.
+
+
+## Evidence archive
+- Google Drive folder: https://drive.google.com/drive/folders/1IQX7U-JietIxpvrUOEk33sSMeAGP1SgZ
+- Evidence ZIP: https://drive.google.com/file/d/1ydogoWVdeCAo1Y27msV2oAy5D8qDZ82m/view?usp=drivesdk
+- Front/side render: https://drive.google.com/file/d/1iLDyf46c076q0Pu538qoE_RiekuQkx2b/view?usp=drivesdk
+- OpenCV front/side overlay: https://drive.google.com/file/d/1ALJY5JYLPuLmz-tfBDcjMJdoeKaJ-mXp/view?usp=drivesdk
+
+The Google Drive folder currently contains the evidence ZIP and diagnostic images. The large native `.blend` and GLB binaries are provided separately in the ChatGPT conversation; they are not represented as uploaded to Drive.
