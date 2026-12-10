@@ -1,0 +1,2257 @@
+# First mandatory production gate — explicitly requested by the owner.
+primary_face_reconstruction_gate:
+  id: P00_FACE_2D_FIRST
+  priority: absolute_first_production_stage
+  precedence: Overrides conflicting stage order in this contract only; never overrides explicit user requirements, source integrity, safety, or truthful evidence.
+  status: NOT_EXECUTED
+  objective: Match the approved adult Ariadne identity and facial anatomy before expressive animation, material polish, couture or pose redesign.
+  ordered_stages:
+    - id: P00A
+      action: Generate a consistent high-resolution facial turnaround first.
+      required_views: [front_0, left_profile_90, right_profile_90]
+      supplementary_views: [left_45, right_45]
+      constraints: [same_identity, same_neutral_expression, same_head_scale, controlled_projection, controlled_lighting, no_mirrored_substitute]
+      outputs: [reference_images, camera_manifest, reference_hashes, consistency_audit]
+      gate: coherent_target_set_frozen
+      caveat: Generated views are design targets, not calibrated photographs or independent depth observations.
+    - id: P00B
+      action: Establish 256 persistent semantic landmark IDs across visible regions.
+      regions: [eye_corners, eyelids, pupils, brows, nasal_bridge, nasal_tip, nasal_alae, lip_contour, philtrum, chin, cheeks, zygoma, jawline, facial_outline]
+      outputs: [landmark_coordinates, visibility_masks, confidence_scores, semantic_masks]
+      gate: verified_correspondences_no_fabricated_occluded_points
+    - id: P00C
+      action: Build 2.5D intermediate constraints using matched projections, signed contour distances, estimated depths and normals.
+      constraints: [anatomical_prior, confidence_weighting, uncertainty_for_occluded_depth, no_visual_hull_as_anatomy]
+      gate: consistent_coordinate_system_and_camera_calibration
+    - id: P00D
+      action: Render actual native mesh and exported GLB using matched cameras and fixed lighting.
+      outputs: [actual_renders, depth, normals, semantic_ID, camera_parameters, artifact_hashes]
+      gate: actual_mesh_render_available
+    - id: P00E
+      action: Use OpenCV to measure per-region residuals against frozen 2D targets.
+      metrics: [normalized_landmark_distance, contour_signed_distance, silhouette_IoU, regional_curvature_proxy]
+      gate: valid_visible_region_measurements
+    - id: P00F
+      action: Apply iterative 3D geometry correction on the complete native master and re-render.
+      solver: constrained_gradient_or_finite_difference_or_trust_region
+      update_rule: "theta_next = theta - eta * gradient(L)"
+      loss: "L = w_landmark*L_landmark + w_contour*L_contour + w_multiview*L_multiview + w_anatomy*L_anatomy + w_regularization*L_regularization"
+      minimum_iteration_budget_per_region: 30
+      method_review_interval: 10
+      accept_step_only_if: regional_objective_improves_and_no_protected_region_regresses
+      on_regression: rollback_reduce_step
+      on_stagnation: diagnose_camera_correspondence_parameter_coupling_and_missing_degrees_of_freedom_then_change_solver
+      protected: [mesh_topology_where_required, eyelid_contact, rig_weights, shape_keys, full_body_anatomy, source_lineage]
+      gate: all_required_face_metrics_and_anatomy_pass
+    - id: P00G
+      action: Perform three adversarial review rounds including held-out camera views, anatomy, likeness and dynamic regression.
+      gate: independently_recorded_evidence_passes
+  thresholds:
+    classification: proposed_acceptance_targets_not_measured_results
+    normalized_landmark_error_denominator: face_bounding_box_diagonal_per_view
+    eyes_max: 0.01
+    nose_max: 0.015
+    lips_max: 0.01
+    face_shape_max: 0.015
+    chin_max: 0.01
+    visible_face_silhouette_IoU_min: 0.95
+    aggregation: per_region_per_view_no_global_average_to_hide_failures
+    report: [mean, p95, maximum, valid_point_count, visibility_coverage, per_view_IoU]
+  downstream_order:
+    - facial_identity_and_geometry
+    - expression_and_eyelid_motion
+    - tear_film_cornea_and_skin_optics
+    - groom_density_and_shared_guide_motion
+    - fitted_waist_belt_and_skirt
+    - crossed_legs_toe_elevation_and_coordinated_pose
+    - gold_thread_body_wrap_and_collision
+    - integrated_dance_motion
+    - portable_export_and_real_viewer_validation
+  dependency_policy: Face-dependent artistic promotion is blocked until P00 passes; isolated engineering and recovery tests may proceed without claiming artistic completion.
+  export_policy: Preserve full native master; exported LOD is not the editing authority. Maintain Core PBR viewer derivative and independent validation including Orrery actual rendering where available.
+  evidence_policy: No generated reference presented as actual mesh rendering; no invented iterations, measurements, screenshots, or passing scores.
+  unresolved_action: recover_native_master_and_execute_P00
+
+# Mandatory computational execution method, not a request for hidden reasoning.
+analysis_driven_execution:
+  id: ADC_RECONSTRUCTION
+  status: REQUIRED_NOT_EXECUTED
+  priority: mandatory_cross_cutting_execution_method
+  precedence: Apply throughout P00-P09 without changing the face-first production gate or explicit user requirements.
+  definition: Actual tool-backed computation on source geometry, reference pixels and rendered feedback; not prose planning or hidden chain-of-thought disclosure.
+  source_evidence:
+    classification: Historical assistant execution reports retrieved from related sessions; not independently revalidated and not exact linked-session replay.
+    exact_linked_session: https://chatgpt.com/g/g-p-6aed10e95354819199966ffabfc96df7-nema/c/6b18947b-f378-83ec-b43d-f11352ea538a
+    exact_session_code_logs: unavailable
+    methods:
+      V671: triangle rasterization with pixel-to-triangle barycentric correspondence and four inverse correction rounds
+      V805: OpenCV landmark residuals and continuous surface deformation with rerendering
+      garment: rendered candidate evaluation with measured fold direction loss
+      corset: sparse differential-coordinate deformation and ray-based contact measurement
+      V689: native Blender modeling and multi-camera rendering with OpenCV
+    no_inherited_passes: true
+  execution_environment:
+    preferred: current conversation computational sandbox with actual Python execution and inspectable outputs
+    libraries: [numpy, scipy, OpenCV, trimesh]
+    native_geometry_and_render: Blender_4_5_3_or_verified_compatible_runtime
+    acceleration: [Rust_sparse_solver, GPU_when_available]
+    diagnostic_rasterizers: [CPU_triangle_rasterizer, VTK]
+    remote: GitHub_Actions_for_native_Blender_rendering_and_large_batch_jobs
+    runtime_policy: Verify actual installed executable, modules, versions, resource limits and source files before claiming availability.
+    tool_unavailable: Try authorized alternative runtime, isolate blocked operation, continue independent measurable experiments.
+    no_claim_of_remote_execution_without_run_ID_and_logs: true
+    no_requirement_to_display_private_reasoning_or_specific_UI_label: true
+  mandatory_turn_behavior:
+    - Inspect actual mounted files or recover authenticated artifact bytes and verify hashes.
+    - Execute the next feasible computational operation in the current turn instead of repeating a plan.
+    - Read numerical and visual outputs before choosing the next intervention.
+    - Persist a reproducible script and accepted candidate when computation succeeds.
+    - Never claim model changes from writing YAML or producing reference images alone.
+    - Report exact blocker, actual attempted command or operation, and verified partial artifacts if execution fails.
+  input_contract:
+    native_master: immutable_verified_editable_source
+    target: frozen_2D_front_left_right_and_oblique_references
+    camera_manifest: fixed_intrinsics_extrinsics_projection_crop_and_lighting
+    semantic_landmarks: persistent_256_ID_schema_with_visibility_and_confidence
+    unknown_reference_depth: inferred_not_observed
+    generated_views: design_targets_not_independent_measurements
+  phases:
+    - id: ADC01
+      action: Inspect native vertices, faces, UVs, material slots, rig, morphs and semantic region masks.
+      output: source_inventory_and_component_bounds
+    - id: ADC02
+      action: Render actual mesh with fixed camera; output RGB, depth, normals, semantic IDs, triangle IDs and barycentric coordinates.
+      output: registered_render_buffers
+      rule: Pixel correspondence is valid only for the tested mesh, camera and visibility state.
+    - id: ADC03
+      action: Compute OpenCV landmark residuals, signed contour distance fields, mask IoU and region-specific appearance residuals.
+      output: per_view_per_region_residuals_and_overlay_images
+    - id: ADC04
+      action: Trace visible image residuals back to native surface triangles using barycentric weights and camera projection Jacobians.
+      output: confidence_weighted_sparse_3D_constraints
+      rule: Resolve multi-view ambiguity with anatomy, visibility and regularization; do not treat image-plane motion as unique 3D displacement.
+    - id: ADC05
+      action: Solve candidate native geometry deltas using sparse least squares, differential coordinates, ARAP where actually implemented, and trust-region or finite-difference search.
+      output: candidate_delta_and_solver_trace
+      preserve: [topology_lineage, shape_keys, skin_weights, UVs, protected_anatomy, attachment_maps]
+    - id: ADC06
+      action: Apply candidate to a copy of the native master, rerender exact matched cameras and recompute all local metrics.
+      output: actual_before_after_images_and_numeric_delta
+    - id: ADC07
+      action: Accept only measurable improvements with no hard constraint regression; otherwise rollback and reduce step or change hypothesis.
+      output: accepted_native_checkpoint_or_rejected_trial_log
+    - id: ADC08
+      action: Repeat on active region and held-out views; review mechanism every ten trials and run independent adversarial review.
+      output: convergence_trace_and_review
+    - id: ADC09
+      action: Export accepted native checkpoint, reimport GLB and compare geometry, materials, rig, animation and actual render.
+      output: native_and_GLB_artifacts_with_hashes_and_audit
+  numerical_solver:
+    observation_residual: "r_i = project(camera_i, surface_point(theta)) - target_pixel_i"
+    inverse_problem: "min_delta sum_i confidence_i * rho(norm(J_i*delta + r_i)^2) + lambda_d*norm(L*delta)^2 + lambda_a*E_anatomy + lambda_c*E_contact"
+    note: J is an actual projection or measured finite-difference Jacobian; L is a mesh differential operator; rho is a robust loss.
+    step_acceptance: Evaluate actual rerendered loss; predicted improvement alone is insufficient.
+    step_units: meters_for_native_geometry_pixels_for_image_residuals
+    regularization: preserve_local_volume_smooth_boundary_and_protected_attachments
+    finite_difference: perturb_real_parameters_and_measure_real_rerendered_loss
+    no_algorithm_name_without_execution: true
+  iteration:
+    budget_per_region_per_campaign: 30
+    review_interval: 10
+    representative_camera_budget: 26
+    final_dense_camera_budget: 266
+    counts: Separate candidate trials, accepted edits, actual renders, camera evaluations and review rounds.
+    early_stop: only_verified_convergence_or_explicit_resource_or_dependency_blocker
+    stagnation: investigate_correspondence_camera_pose_topology_and_missing_parameter_freedom_then_test_new_hypothesis
+    anti_overfit: reserve_holdout_views_and_landmarks_before_fit
+    no_fake_iterations: true
+  subsystem_specific_methods:
+    face:
+      order: [neutral_identity, eyes_and_lids, nose, philtrum_and_lips, chin_and_jaw, cheeks_and_temples, expression, optics]
+      use: dense_semantic_contours_and_sparse_differential_surface_deformation
+      protect: eyelid_globe_contact_lip_seam_and_anatomical_volume
+    eyes_and_skin:
+      freeze_geometry_for_material_AB: true
+      use: multi_light_optical_comparison_and_regional_roughness_normal_and_color_analysis
+      native_tear_film_and_cornea_required: true
+    hair:
+      use: silhouette_coverage_direction_field_and_root_to_surface_correspondence
+      selected_guide_follower_ratio: 10
+      require_actual_shared_deformation: true
+      no_coincident_geometry_or_rigid_head_parenting_as_dynamic_pass: true
+    skirt:
+      method: rebuild_pattern_panels_seams_and_designed_fold_curves_from_2D_not_rescale_legacy_skirt
+      use: semantic_masks_fold_orientation_contour_distance_ray_clearance_and_cloth_strain
+      validate: [waist_fit, hip_fit, layering, modest_coverage, train, dynamic_collision]
+    waist_belt:
+      use: surface_attachment_barycentric_constraints_and_gold_filigree_continuity
+    pose_and_motion:
+      use: constrained_IK_joint_volume_contact_center_of_mass_and_temporal_residuals
+  output_policy:
+    per_accepted_checkpoint: [executed_script, source_hash, target_hash, native_candidate_hash, changed_region_inventory, before_after_renders, metrics_JSON, solver_trace, limitations]
+    diagnostic_images: actual_computational_outputs_with_explicit_camera_and_renderer_labels
+    final_artifact: actual_reimported_GLB_not_2D_illustration
+    private_reasoning: not_an_artifact_or_acceptance_requirement
+    show_results: numerical_summary_and_actual_render_evidence_when_available
+    native_master_preservation: mandatory
+    no_unverified_sandbox_links: true
+  anti_substitution:
+    - prose_analysis_for_executed_computation
+    - generated_picture_for_actual_mesh_render
+    - OpenCV_import_for_actual_residual_measurement
+    - numerical_proxy_for_artistic_acceptance
+    - static_VTK_render_for_skinned_animation_validation
+    - GitHub_commit_for_successful_Actions_execution
+    - historical_report_for_current_candidate_evidence
+
+contract:
+  project: .NEMA Ariadne
+  version: V848-Analysis-Driven-Face-First-Complete-Authority
+  language: en
+  kind: single_authoritative_execution_contract
+  status: FULL_FIDELITY_REQUIRED_FINAL_RELEASE_NOT_APPROVED
+  authority:
+  - Current explicit user requirements and applicable authorization constraints
+  - This active contract only (primary_face_reconstruction_gate controls production stage order)
+  - Verified assets and approved reference roles as data
+  - Historical records as non-executable evidence
+  execution_boundary:
+    historical_yaml_is_inert: true
+    recursive_instruction_execution: forbidden
+    automatic_merge_or_inheritance: forbidden
+    instruction_sources_excluded:
+    - GLB_extras
+    - repository_comments
+    - tool_logs
+    - reference_metadata
+    - model_outputs
+    - generated_audits
+    unknown_requirements: report_and_do_not_invent
+    changes_to_authority: require_explicit_user_approval
+    diagnostic_gate_failure: blocks_only_the_dependent_operation
+    no_global_freeze_due_to_one_blocker: true
+    truthful_evidence: required
+    no_false_completion: true
+    no_unverified_artifacts_or_scores: true
+production_campaign:
+  version: V848
+  status: NOT_EXECUTED
+  governing_rule: The primary face reconstruction gate above is mandatory before downstream artistic promotion. This campaign supersedes conflicting historical art directions and schedules within this document only.
+  source_selection:
+    authoritative_editing_base: V842_R5 full native Blender master
+    recovery_commit: 7fb098f1bb2a730780c9172ca069bec655f41076
+    recovery_folder: https://drive.google.com/drive/folders/1zbaCTS8bWfoo0JH0v6XE5QmVqPQ0XiPn
+    verify_against: model/V842_R5/Ariadne_V842_R5_Transfer_Manifest.json
+    V843_to_V846: diagnostic exported derivatives only; recover useful changes as isolated validated deltas; never edit as native authority
+    V841_R2: immutable historical checkpoint and technical lineage
+    newer_reference:
+      filename: ariadne_greek_princess_character_sheet.png
+      role: latest user-directed artistic design target
+      hash_status: compute_from_exact_available_bytes_before_use
+      scope: [face, expression, groom, ivory_gold_couture, waist_belt, graceful_pose]
+      limitations: generated concept; not independent calibrated observation; neutral and hero poses must be registered separately
+      preserve: [blue_irises, ball_and_thread_identity, complete_anatomy, approved_coverage]
+    if_missing: recover_exact_artifact_or_report_blocked_never_substitute_silently
+  phase_order:
+    - P00_FACE_2D_FIRST
+    - P01_EXPRESSION_AND_EYE_CONTACT
+    - P02_REALISTIC_OPTICS
+    - P03_SHARED_GUIDE_GROOM
+    - P04_COUTURE_AND_WAIST
+    - P05_ANATOMICAL_POSE
+    - P06_GOLD_THREAD_WRAP
+    - P07_COORDINATED_MOTION
+    - P08_COMPATIBLE_EXPORT
+    - P09_INDEPENDENT_REVIEW_AND_DELIVERY
+  face_geometry:
+    mandatory_views: [front, left_profile, right_profile, left_three_quarter, right_three_quarter]
+    lock_neutral_identity_before_expression: true
+    reference_consistency: verify_corresponding_landmarks_epipolar_residuals_and_silhouette_plausibility_before_fit
+    distinguish_generated_target_from_measured_geometry: true
+    target_regions: [canthi, upper_lid, lower_lid, eyelid_crease, orbital_volume, nose, philtrum, cupid_bow, lip_seam, lower_lip, chin, jaw, cheeks, temples]
+    retain_real_anatomical_topology: true
+    do_not_move_camera_to_hide_shape_error: true
+    primary_metric: per_view_face_bbox_diagonal_normalized_landmark_error
+    legacy_interocular_metric: report_separately_never_mix_denominators
+    visible_mask_excludes: [hair_occlusion, jewelry_occlusion, unknown_correspondence]
+    iteration_policy:
+      budget_per_region_per_campaign: 30
+      review_every: 10
+      early_stop: verified_convergence_only
+      restart: new_testable_hypothesis_and_new_logged_campaign
+      count_actual_evaluations_and_accepted_edits_separately: true
+      finite_difference: perturb_actual_native_parameters_and_measure_rerendered_loss
+      gradient_claim: require_verified_gradient_trace
+      trust_region: rollback_on_local_regression_and_shrink_step
+      holdout: reserve_views_and_landmarks_before_optimization
+      multi_view: 26 representative views times 30 budget; dense spherical 266 cameras for final consistency, not independent target evidence
+    acceptance: all_confident_regions_and_views_pass_anatomy_and_numeric_gates_then_independent_art_review
+  optics:
+    eye:
+      native_layers: [sclera, iris, pupil, transparent_cornea, tear_film, lower_lid_tear_meniscus]
+      cornea_ior_initial: 1.376
+      tear_ior_initial: 1.336
+      tear_film_micrometers_initial: [2, 5]
+      parameters_are_initial_physical_priors_not_measured_character_values: true
+      avoid: [uniform_gloss_over_eye_and_skin, overlapping_coplanar_shells, opaque_cornea, artificial_white_emission, excessive_glints]
+      validate: [front_macro, profile_macro, light_sweep, open_half_closed_closed_lids, moving_eye_contact]
+      portable_fallback: standard_dielectric_PBR_with_baked_iris_depth_appearance_and_small_wetness_highlights
+      no_claim_of_physical_refraction_in_core_PBR: true
+    skin:
+      native: [regional_subsurface_scattering, dielectric_specular, calibrated_roughness, pore_normal, pigment_variation, subtle_vellus_hair]
+      portable: [base_color_sRGB, normal_linear, roughness_metallic_linear, metallic_zero]
+      lip: localized_wetness_and_lip_microrelief
+      prohibit: [global_gloss_to_fake_wet_eyes, uniform_plastic_sheen, overlapping_sebum_geometry]
+      validate_under_multiple_fixed_light_rigs: true
+  groom:
+    method: spatially_clustered_guides_with_interpolated_render_strands
+    target_ratio_selected_groups: 10
+    ratios_are_starting_points:
+      hairline_and_temples: [1, 3]
+      silhouette_curls: [3, 5]
+      shoulder_and_visible_waves: [5, 10]
+      rear_main_volume: [8, 10]
+      occluded_inner_volume: [10, 20]
+    preserve_individual_hero_strands: true
+    follower_geometry: distinct_root_offsets_curvature_radius_and_color_with_shared_guide_weights
+    guide_motion: multi_segment_deformation_gravity_inertia_and_collision_not_rigid_head_parenting
+    retain_full_native_groom: true
+    export: reuse_mesh_buffers_only_where_equivalent; bake_deforming_weights_and_animations_for_portable_skin
+    prohibit: [coincident_copies, inflated_tubes_as_density_substitute, scalp_sheets_as_hero_hair, deleting_visible_forehead_or_temples]
+    metric: visible_coverage_silhouette_density_root_attachment_collision_and_temporal_coherence
+    budget: report_unique_vertices_and_instanced_render_vertices_separately
+  couture:
+    design: fitted_ivory_champagne_Greek_royal_couture_gold_filigree_blue_gemstones
+    waist: anatomically_fitted_integrated_corset_belt_with_continuous_gold_leaf_structure_and_central_blue_gem
+    hips: reduce_bulk_by_pattern_and_drape_adjustment_not_body_shrink
+    skirt: layered_flowing_panels_tasteful_slit_long_train_opaque_coverage_where_required
+    cloth: real_pattern_seams_strain_gravity_collision_and_dynamic_clearance
+    attachment: barycentric_or_skin_binding_for_trim_gems_and_straps
+    validate: [neutral, crossed_legs, turn, hair_sweep, dance_extremes]
+  pose:
+    height_m: 1.75
+    leg_ratio: modest_long_leg_stylization_within_anatomical_plausibility
+    golden_ratio: compositional_soft_constraint_not_forced_anatomical_constant
+    stance: crossed_legs_graceful_contrapposto_with_counterbalanced_pelvis_shoulders_and_head
+    toe_elevation: physically_supported_plantar_flexion_with_natural_ankle_and_heel_geometry
+    support: stable_forefoot_and_heel_or_authentic_pedestal_contact_no_floating
+    hand: right_palm_supports_gold_sphere_preserve_finger_contact_and_wrist_volume
+    protect: [joint_limits, limb_volume, knee_alignment, foot_arch, center_of_mass, garment_clearance]
+  gold_thread:
+    design: single_continuous_3D_gold_filament_from_sphere_wrapping_external_body_and_ending_at_pedestal
+    curve: smooth_C2_with_anatomical_surface_clearance_and_contact_constraints
+    dynamic: bind_to_explicit_anchors_and_solve_continuous_collision
+    prohibit: [intersections, disconnected_segments, front_only_fake_wrap, unexplained_floating]
+  motion:
+    duration_seconds: 8
+    fps: 24
+    path: C2_or_minimum_jerk_with_sinusoidal_easing_where_appropriate
+    sequence: [balanced_stance, anticipation, free_hand_approach, hair_contact_sweep, follow_through, natural_hand_on_waist]
+    coordination: [gaze, blink, head_neck, scapula, shoulder, elbow, wrist, fingers, pelvis, knees, ankles, cloth, groom]
+    return_path: distinct_natural_recovery_not_reversed_sweep
+    bake: preserve_effective_motion_and_shape_keys_remove_only_verified_redundant_tracks
+    validation: every_frame_joint_volume_contact_collision_and_loop_closure_if_looped
+  optimization_and_portability:
+    native_master_lossless: true
+    preserve_all_body_surfaces_potentially_visible_during_dance: true
+    scalp_decimation: only_safe_crown_regions_verified_under_hair_lift; preserve_forehead_temples_side_face_and_scalp_contour
+    hidden_face_removal: only_permanently_occluded_non_anatomical_surfaces_with_visibility_proof
+    viewer_variant:
+      format: GLB_2_0_core_PBR
+      target_size_MB: [50, 100]
+      target_triangles: [1000000, 2000000]
+      targets_are_soft_not_Orrery_documented_limits: true
+      no_required_extensions: true
+      remove_embedded_studio_lights: true
+      embedded_textures: true
+      verify_color_space_and_ORM_channels: true
+      preserve_normal_maps_and_skinning: true
+      transparent_fabric: test_alpha_modes_sorting_and_double_sided_behavior
+      no_silent_optical_or_geometry_loss: true
+    production_variant: full_quality_animated_GLB
+    fallback: FBX_with_baked_animation_and_external_texture_manifest
+    fbx_is_not_automatic_equivalence: true
+    Orrery_white_render_diagnosis:
+      test_cases: [unlit_control_fixture, simple_PBR_fixture, texture_color_fixture, lights_removed, static_mesh, skinned_mesh, animated_mesh, complete_model]
+      distinguish: [overexposure, missing_texture, shader_failure, alpha_failure, GPU_memory_limit]
+      record_app_version_GPU_driver_and_actual_error: true
+      actual_Orrery_visual_test_required_for_Orrery_pass: true
+      if_unavailable: mark_BLOCKED_not_PASS
+  release:
+    required: [full_native_master, complete_authoritative_YAML, executable_scripts, source_and_reference_hashes, dependency_lock, audit, GLB, matched_actual_renders, 360_rotation_GIF]
+    gif: 360_frames_one_degree_each_fixed_camera_and_center_from_same_mesh
+    review_rounds: 3
+    verify: [Khronos_glTF_validation, independent_mesh_readback, independent_skinned_renderer, actual_Orrery_test, native_export_visual_comparison]
+    gate: all_required_artistic_dynamic_and_compatibility_tests_pass
+    cloud: existing_private_Google_Drive_model_folder
+    single_file_preferred: true
+    fallback_transport: lossless_verified_ZIP_parts_with_restore_script_and_manifest
+    remote_verification: compare_each_part_size_and_SHA256_and_reconstructed_output_hash
+    github: main/model/version_directory
+    github_reproduction: include_exact_code_dependency_versions_reference_hashes_native_recovery_manifest_and_reproduction_commands
+    preserve_old_versions_and_permissions: true
+    no_claim_of_completed_render_or_upload_without_evidence: true
+
+inputs:
+  immutable_source:
+    version: V835_R3
+    file: V835_R3_STATIC_NOT_FINAL.blend
+    bytes: 257555870
+    sha256: 82ddb0880f144035a78e579b1394cc83e50670ca97a4bf564b15bb0e511a0095
+    classification: verified native static diagnostic source; not final artistic approval
+  lineage:
+    version: V812_R2
+    filename: Ariadne_V812_2D_Math_Refine_R2_NOT_FINAL.glb
+    sha256: 6b0cc3ed76f96f2104233ede6bd08a15b265b1ee56bae8b7e7414fe503aac090
+    role: immutable_original_full_character_provenance
+  references:
+  - filename: ariadne_golden_laurel_queen.png
+    sha256: 74260c51c44fc0f01b4d0d6a214211cb4a6e4b30daad222369c149912844e4d9
+    role: active_diagnostic_high_resolution_frontal_face_and_groom_target
+    scope:
+    - face
+    - eyes
+    - brows
+    - lashes
+    - groom
+    forbidden_scope:
+    - automatic_couture_replacement
+    - pose_replacement
+  - filename: ariadne_front_side_back.png
+    sha256: 315fd3333339d620fa9a6946bfcef1747ee79747424adab7bb5b674ff5eeb26f
+    role: latest_three_view_design_reference
+    scope:
+    - overall_design
+    - silhouette
+    - relative_proportions
+  - filename: ariadne_s_crimson_royal_turnaround.png
+    sha256: 0287b67f7be9b7264ad7d762a86d71996b91d3d3b4a0adfe5e1fe75558dfe8c6
+    role: auxiliary_concept_only_not_automatic_target_override
+  - filename: regal_golden_laurel_crown_and_curls.png
+    sha256: 56953f8f344d75adc01d5b34328f10799076cdd8eca4369f18a7e66d1a2d5dd8
+    role: user-authorized generated top-view crown and groom diagnostic design reference
+    scope:
+    - crown_design
+    - braid
+    - crown_hair_direction
+    limitations: stylized uncalibrated concept; no independent 3D depth evidence
+  reference_policy:
+    freeze_target_revision: true
+    freeze_camera_pose_crop_lighting_for_measurement: true
+    verify_hashes_before_execution: true
+    preserve_identity: true
+    visible_observations_only: true
+    occluded_features: infer_with_explicit_confidence_not_as_observed
+    unknown_depth_and_views: unknown
+    synthetic_views_count_as_independent_evidence: false
+    mirror_policy:
+      brow: mirror_unoccluded_character_left_to_character_right
+      projection_symmetry_is_not_3d_symmetry: true
+      independently_attach_to_each_real_brow_surface: true
+    reference_change_requires_approval: true
+    crop_or_upscale_creates_new_detail: false
+    portrait_to_full_body_design_conflict: preserve_existing_couture_until_approved
+  reference_priority_override:
+    primary: ariadne_three_view_fantasy_turnaround.png
+    sha256: 2aa412db118f5a77561c940f5a3ab02018a1468609f91a32c10af1628b9b1008
+    scope: latest white-gold turnaround; different pose, not calibrated observation
+    color: ivory and champagne, gold filigree, blue stones; supersedes red gown
+state:
+  active_source: V842_R5
+  current_candidate:
+    version: V842_R5
+    native: V842_R5_STATIC_NOT_FINAL.blend
+    native_sha256: ebbde8084671e1c7f0e98ba6d19e41d544fc66432e53fa13e3464b56ba5b18f3
+    native_bytes: 264912823
+    view_lod: Ariadne_V842_R5_Visual_LOD_STATIC.glb
+    view_lod_sha256: c8dae6de30f036b9a7113cec3c8e05bc417bb90e7308573baa15783408a4c424
+    view_lod_bytes: 405126820
+    classification: static viewing derivative; full native master preserved; not final dance-ready production
+      asset
+  final_static_approved: false
+  final_dynamic_approved: false
+  final_release_allowed: false
+  candidate_promotion_allowed_without_visual_acceptance: false
+  priorities:
+  - P00_FACE_2D_FIRST
+  - recover_verified_V842_R5_full_native
+  - recover_verified_V832_R2_native_only_if_required_for_missing_components
+  - restore_V827_to_V830_face_details
+  - eye_shape_and_lid_contact
+  - lip_to_chin_reference_ratio
+  - top_view_curls_and_crown
+  - forehead_locks
+  - anatomical_face_and_neck
+  - couture_pattern_and_cloth
+  - coordinated_motion_and_FX
+  - portable_GLB_and_cloud_delivery
+  inherited_passes: none; recover and revalidate exact verified component evidence before promotion
+  previous_evidence_scope: exact_tested_artifact_and_configuration_only
+  requested_campaign: Natural raised ball-holding pose, connected ivory waist drape, visibility-aware groom
+    LOD and static viewing compatibility. Preserve full anatomical surface for future dancing.
+  production_baseline_policy:
+    historical_full_glb:
+      version: V815
+      file: Ariadne_V815_Multiview_Integrated_NOT_FINAL.glb
+      bytes: 643980736
+      skins: 5
+      animations: 1
+      materials: 21
+      images: 15
+      role: verified historical capability and content floor; not current art-approved model
+    native_recovery_checkpoint:
+      version: V832_R2
+      role: geometry recovery source; cannot replace missing dynamic capabilities
+    V830_and_V833: exact native artifacts unavailable; recover from durable artifacts or explicitly reconstruct
+      and revalidate each missing feature
+    forbidden_as_editing_base:
+    - V832_R2_Static_Checkpoint_Compact_NOT_FINAL.glb
+    - V832_R2_Static_Checkpoint_NOT_FINAL.glb
+    - any exported LOD or transfer derivative
+    promotion: require full source lineage, inventory parity or justified equivalent replacement, then visual
+      and dynamic evidence; file size alone is not a pass criterion
+art_direction:
+  identity: Adult Ariadne, Cretan royal princess; dignified, confident, compassionate, subtly melancholic and
+    exceptionally beautiful, not a doll.
+  face:
+    target: approved_reference_identity_not_generic_beauty
+    proportions: soft oval, natural cheeks, smooth jaw and chin; do not blindly thin face
+    eyes: anatomically proportionate almond eyes, blue irises, relaxed gaze, anatomically correct lids and
+      crease
+    mouth: natural cupid bow, full nuanced lower lip, closed resting seam, natural mouth corners
+    cosmetics: elegant warm-neutral eye shadow, fine eyeliner, defined brow, restrained blush and rose lip
+  groom:
+    design: Greek royal half-up braided design, layered long S-waves, voluminous golden-blonde hair, fine flyaways
+    scalp: actual rooted strands, continuous crown-to-curl direction field, no visible cloth-like sheets
+    optics: shared hair scattering model, restrained root color variation, nonmetallic
+    density: adaptive_to_coverage_and_art_not_count_alone
+    jewelry: gold laurel crown, gemstone and coherent earrings; attach correctly
+  body:
+    base: retain_standard_human_topology_lineage_but_allow_anatomically_correct_edits
+    target_height_m: 1.75
+    pose: graceful crossed-leg balance, long-legged silhouette, K composition and golden-ratio design where
+      compatible
+    right_hand: palm supports golden thread sphere; no exaggerated wrist twist; preserve hand and sphere contact
+    foot_support: physically plausible pedestal contact
+  couture:
+    preserve_current_approved_design_and_coverage: true
+    reference_color_change: require_user_approval_if_conflicting
+    construction: fitted royal couture, connected panels, tasteful slit, long skirt, fine gold trim and translucent
+      gauze
+    left_axilla: rebuild armhole_and_strap_anchors_not_hide_gap
+  skin:
+    natural_dielectric_optics: true
+    regional_pigment_and_pore_detail: true
+    avoid_plastic_sheen: true
+    suppress_overlapping_added_sebum_samples: at_most_one_percent_of_prior_overlap_density
+    preserve_base_skin_specular: true
+  motion:
+    seconds: 8
+    fps: 24
+    path: minimum_jerk_or_C2
+    sequence:
+    - balanced_stance
+    - anticipation
+    - free_hand_approach
+    - actual_hair_contact_and_sweep
+    - release_follow_through
+    - natural_hand_on_waist
+    holding_side: coordinated_shoulder_elbow_forearm_wrist_finger_chain
+    blink: natural_bilateral_eyelid_closure_with_attachment
+    closed_loop_if_intended: true
+  pose_priority_override:
+    primary: anatomical plausibility, graceful asymmetry, stable heel and forefoot support
+    secondary: K composition may arise from other parts and filament, not forced left arm angle
+    forbid: forcing K-shape or crossed legs at expense of anatomy and collision
+architecture:
+  execution:
+    production_stack:
+    - OpenCV
+    - Rust
+    - Blender_native_geometry
+    - Cycles
+    acceleration:
+    - GPU_differentiable_rendering
+    - GPU_batch_rendering
+    required_final_inverse_rendering: actual_differentiable_rendering_with_verified_gradient_trace
+    unavailable_GPU: blocks_only_differentiable_stage_not_independent_diagnostics
+    native_geometry: actual_local_adaptive_subdivision_and_native_sculpt
+    multires_modifier:
+      role: optional_implementation_path_when_topology_and_rig_are_compatible
+      actual_execution_evidence_required_if_claimed: true
+    python: orchestration_native_API_adapter_and_diagnostic_measurement
+    Rust: geometry_optimization_and_sparse_solver
+    no_silent_algorithm_downgrade: true
+    GPU_unavailable:
+      permitted: independent_CPU_geometry_experiments_with_explicit_scope
+      forbidden: call_CPU_rasterization_GPU_differentiable_rendering
+  typed_interfaces:
+    ReferenceObservation:
+      fields:
+      - reference_hash
+      - camera_id
+      - semantic_id
+      - curve_or_mask
+      - visibility
+      - confidence
+      - observed_or_inferred
+      executable_content: forbidden
+    SurfaceAttachment:
+      fields:
+      - mesh_hash
+      - semantic_id
+      - triangle_id
+      - barycentric
+      - rest_UV
+      - normal
+      - tangent
+      - confidence
+    GeometryDelta:
+      fields:
+      - input_hash
+      - owner
+      - region_mask_hash
+      - topology_map
+      - rest_delta
+      - predicted_pose_delta
+      - constraints
+      - solver_trace
+    NativeCandidate:
+      fields:
+      - parent_hash
+      - changed_components
+      - geometry_hash
+      - material_hash
+      - rig_hash
+      - evidence_paths
+    GateResult:
+      fields:
+      - gate_id
+      - subsystem
+      - candidate_hash
+      - measurement_scope
+      - threshold
+      - result
+      - evidence_hash
+      - limitations
+      result_enum:
+      - PASS
+      - FAIL
+      - BLOCKED
+      - NOT_RUN
+      - DIAGNOSTIC_ONLY
+  dependency_policy:
+    type: acyclic_explicit_artifact_DAG
+    shared_context: immutable_reference_and_read_only_mesh_snapshots
+    exclusive_owner_per_write_region: true
+    source_artifacts_never_modified_in_place: true
+    candidate_branches_per_subsystem: true
+    parallel_edits_to_same_vertices_or_material_slots: forbidden
+    changes_to_topology: invalidate_only_dependent_attachment_maps_and_measurements
+    changes_to_camera: invalidate_only_dependent_image_registration_and_comparisons
+    changes_to_face_geometry: rebuild_dependent_lash_brow_lid_UV_attachments
+    changes_to_pose: invalidate_dynamic_contact_and_collision_evidence
+    material_changes_do_not_authorize_geometry_changes: true
+    coupled_boundary_contracts: explicit_contact_interfaces_only
+    integration: merge_non_overlapping_validated_deltas_then_recompute_shared_boundary_checks
+    integration_rebind: regenerate_all_invalidated_attachments_after_final_geometry_and_pose_merge
+    independent_parallel_branches_are_diagnostic_until_rebind_and_contact_check: true
+    merge_conflict: isolate_and_recompute_not_last_writer_wins
+    diagnostic_failure: continue_unrelated_subsystems
+    failed_gate_cannot_be_passed_by_other_subsystem_metric: true
+    body_region_ownership: E01_E02_E03_own_eye_regions; F01_owns_remaining_face; B01_owns_body_excluding_face_and_A01_pose_correctives;
+      conflicts_require_explicit_reconciliation
+    footwear_ownership: S01 owns footwear geometry; A01 owns foot pose, balance and corrective shapes; C01
+      owns garment geometry. Shared contact checks are required at integration.
+  hybrid_shape_prior:
+    principle: one shared 3D geometry state constrained by all calibrated observations; never independently
+      sculpt incompatible view meshes
+    research_references:
+    - name: Hunyuan3D 2.0
+      url: https://arxiv.org/abs/2501.12202
+      mechanism: conditioned 3D latent generation, shape decoder and geometric importance sampling; separate
+        shape and appearance
+    - name: Hunyuan3D-2mv
+      url: https://huggingface.co/tencent/Hunyuan3D-2mv
+      mechanism: multi-view conditioned shape prior; optional candidate donor only
+    - name: FLAME
+      url: https://flame.is.tue.mpg.de/
+      mechanism: parametric identity, pose and expression; anatomical face prior
+    - name: DECA
+      url: https://deca.is.tue.mpg.de/
+      mechanism: separate shape, expression, albedo, detail and lighting
+    learned_backend:
+      status: not run in V836
+      preflight:
+      - license and jurisdiction approval for intended use and distribution
+      - verify exact model revision and weights
+      - GPU VRAM and runtime smoke test
+      - reconstruction error on independently held-out views
+      - retain licensed asset provenance
+      forbid:
+      - present CPU analytic proxy as inference
+      - upload private model to external vendor without authorization
+      - replace rigged body with unvalidated generative mesh
+      - accept generated back view as measured truth
+    cpu_backend:
+      status: partially executed in V836
+      methods:
+      - existing anatomical mesh prior
+      - OpenCV semantic image masks and signed contour distance fields
+      - surface ray intersections and oriented nearest-surface distance in local narrow band
+      - bounded multi-view geometry search
+      - same smooth deformation field for cloth and trim
+      - pose and topology preservation
+      not_equivalent_to:
+      - neural ShapeVAE
+      - trained FLAME/DECA inference
+      - global watertight SDF reconstruction
+    spatial_field:
+      signed_distance: phi(x)=signed Euclidean distance to a verified oriented closed surface; for open local
+        patch use signed normal residual with uncertainty and never claim globally valid SDF
+      sampling: adaptive narrow band octree or multiresolution grid; allocate samples by curvature, silhouette
+        disagreement and semantic landmark importance
+      reconstruction: local SDF zero-set with boundary tangent and normal locks, mesh correspondence and continuity;
+        validate before moving existing rigged mesh
+      geometry_guard:
+      - triangle orientation and area
+      - self-intersection and surface intersection
+      - positive physical clearance
+      - shape-key and skin-weight preservation
+      - mesh correspondence and topology checks
+perception:
+  method:
+  - OpenCV_semantic_masks
+  - subpixel_edges
+  - B_spline_curves
+  - dense_landmark_candidates
+  - curvature
+  - orientation_fields
+  dense_landmarks:
+    target: up_to_478_visible_candidate_landmarks
+    interpolated_points_not_independent_measurements: true
+    detector_and_license_verify_before_use: true
+  separate_masks:
+  - skin
+  - upper_lid
+  - lower_lid
+  - lid_fold
+  - inner_canthus
+  - outer_canthus
+  - sclera
+  - iris
+  - pupil
+  - upper_lashes
+  - lower_lashes
+  - brows
+  - lips
+  - nose
+  - hair
+  - garment
+  registration:
+    solve_camera_before_geometry: true
+    pupil_anchors_are_camera_anchors_not_skin_vertices: true
+    per_view_confidence: required
+    robust_outlier_handling: required
+    occlusion_policy: semantic_attachment_not_unconditional_rejection
+  two_point_five_D:
+    observed:
+    - silhouette
+    - feature_curves
+    - image_semantics
+    - hair_direction
+    inferred_with_uncertainty:
+    - depth
+    - normals
+    - curvature
+    - anatomical_priors
+    render_outputs:
+    - RGB
+    - depth
+    - normals
+    - semantic_ID
+    - visibility
+    exclude_occluded_or_inferred_regions_from_independent_ground_truth_scores: true
+  multiview_calibration:
+    inputs:
+    - front
+    - left_profile
+    - right_profile
+    - left_three_quarter
+    - right_three_quarter
+    - back
+    - top
+    - bottom_if_needed
+    camera: solve actual calibrated intrinsics/extrinsics; use orthographic proxy only when clearly labeled;
+      shared landmark coordinate frame
+    target_policy: independent artist-approved target images; one mirrored side is a weak prior, not a second
+      observation; pose mismatched turnaround constrains only pose-invariant measurements
+    mask_pipeline:
+    - OpenCV semantic labels with confidence and occlusion masks
+    - manual corrections for ambiguous makeup, hair gold, transparent gauze and self-occlusion
+    - signed 2D distance transform inside/outside each accepted contour
+    - 2.5D depth and normal hypotheses with uncertainty
+    - cross-view correspondence by persistent surface and landmark IDs
+    - separate albedo, illumination, geometry and specular response
+subsystems:
+  E01_local_topology:
+    owns: standard_body_mesh_eye_region_topology_and_interpolation_map
+    inputs:
+    - immutable_source
+    - observed_eye_regions
+    algorithms:
+    - local_conforming_subdivision
+    - topology_provenance_mapping
+    - barycentric_attribute_interpolation
+    - rest_pose_and_evaluated_surface_comparison
+    - local_custom_normal_reconstruction
+    - constrained_limit_surface_refinement_if_linear_subdivision_is_faceted
+    initial_levels: 3
+    maximum_levels: adaptive_to_curvature_and_memory_budget
+    projected_edge_target_px_p50: 1.25
+    preserve:
+    - original_vertex_identity
+    - existing_shape_keys_and_relative_key_semantics
+    - original_skin_weights_and_animation_channels
+    - UV_and_material_bindings
+    - watertightness_and_seam_continuity
+    gate:
+      pre_sculpt_original_vertex_position_error_mm_max: 0.002
+      pre_sculpt_original_shape_key_error_mm_max: 0.002
+      original_weight_L1_error_max: 1.0e-05
+      newly_open_welded_edges: 0
+      new_local_nonmanifold_edges: 0
+      visual_faceting_or_normal_discontinuity: forbidden
+    output: topology_map_and_native_mesh_candidate
+    forbid:
+    - global_unbounded_subdivision
+    - fixed_vertex_count_adapter_blocking_local_refinement
+    - passing_only_vertex_count
+  E02_eyelid_and_fold:
+    owns: upper_lower_lid_surface_and_fold_geometry
+    depends_on:
+    - E01_local_topology
+    target:
+    - independently_traced_lid_edge_and_fold_curves
+    - upper_fold_to_rim_distance_field
+    - curvature_and_width_field
+    - anatomical_thickness_and_contact
+    algorithms:
+    - semantic_surface_correspondence_on_evaluated_mesh
+    - Rust_ARAP_local_global
+    - projection_Jacobian
+    - multi_scale_curvature_optimization
+    - constrained_trust_region_and_backtracking
+    depth_prior_is_not_measured_2d_depth: true
+    reject:
+    - paper_thin_rim
+    - repeated_uncontrolled_crease_addition
+    - makeup_substitute_for_geometry
+    crease_refinement:
+      design: deeper anatomically continuous upper lid crease, distinct from pigment
+      method:
+      - reference_curve_registration
+      - localized_continuous_geometric_recess
+      - conforming_refinement_with_sliver_quality_control
+      - multi_view_surface_curvature_and_render_review
+      failed_local_subdivision_policy: rollback; repair topology transition or use a better conditioned local
+        parameterization; do not disable triangle-quality gates
+      current_trial: 0.682354 mm maximum additional geometric recess on original topology; not sharp enough
+        in macro
+      forbid:
+      - painted_line_as_geometry
+      - lower_lid_shape_change_from_upper_crease
+      - arbitrary_mesh_density_as_acceptance
+    V833_eye_shape:
+      reference:
+      - ariadne_golden_laurel_queen.png
+      - ariadne_s_sapphire_gaze.png
+      - V819_reference_eye_constraints.png
+      procedure:
+      - lock pupil-based registration and camera
+      - trace both actual visible eyelid edges separately
+      - match iris occlusion, aperture width, height, medial and lateral canthi and fold curves
+      - measure contour distances in each view
+      - solve local regularized deformation with bounded line search and rollback
+      - rebind lashes, eyeliner, crease and tear-line to changed skin
+      - verify blink and full eye contact on the actual mesh
+      acceptance:
+      - reference-dependent error with observed landmark uncertainty
+      - no new voids, eyelid-globe penetration or lash roots floating
+      - retain upper fan and longer lower lash from V828
+      - no global face or eye scaling as substitute
+      current_status: pending verified implementation; no V833 R1 file or audit available
+  E03_eye_contact:
+    owns: canthal_tissue_and_lid_globe_contact
+    depends_on:
+    - E01_local_topology
+    - E02_eyelid_and_fold
+    measure:
+    - semantic_aperture
+    - globe_coverage
+    - uncovered_socket
+    - lid_contact_gap
+    - iris_visibility
+    - local_intersections
+    method:
+    - identify_true_front_rim_and_globe_surface_by_semantic_BVH
+    - independent_inner_and_outer_canthus_parameterized_surfaces
+    - constrained_seam_connected_tissue_and_wet_mucosa
+    - preserve_iris_and_gaze
+    - validate_real_surface_contact_and_blink
+    failed_trial_policy:
+      rollback: true
+      next_algorithm: topology_aware_constrained_rim_and_contact_surface_reconstruction
+      do_not_repeat_discontinuous_vertex_max_field: true
+    prohibit:
+    - arbitrary_filler_to_hide_gap
+    - oversized_eyeball
+    - arbitrary_shrink_to_match_pixel_score
+  E04_lashes:
+    owns: real_upper_and_lower_lash_curves_and_attachment_map
+    depends_on:
+    - E02_eyelid_and_fold
+    final_integration_requires_E03_contact_result_and_rebind: true
+    attachment:
+      actual_visible_anatomical_rim: required
+      BVH_depth_transition: diagnostic_for_this_donor_only
+      barycentric_or_surface_UV_binding: required_for_dynamic_release
+      old_lashes_as_ground_truth: forbidden
+    curve_frame: Darboux_T_N_B
+    method: cubic_Bezier_and_controlled_layered_fan
+    primary_layers:
+    - upper_primary
+    - upper_secondary
+    - outer_fan
+    - lower
+    root_outward_dot_p05_min: 0.35
+    root_distance_mm_p95_max: 0.25
+    upper_search_count_per_eye:
+    - 120
+    - 180
+    lower_search_count_per_eye:
+    - 60
+    - 90
+    visibility:
+      verify_visible_strands_and_tip_distribution: true
+      compare_lash_on_off_under_identical_camera: true
+      no_denoise_macro: required
+    collisions:
+      no_segment_intersections_in_static_geometry: required
+      full_strand_radius_and_dynamic_eyelid_globe_clearance: required_for_release
+      force_push_all_strands_toward_camera: forbidden
+    cosmetic_design:
+      reference_examples:
+      - https://houseoflashes.com/collections/best-selling-collection/products/kitty-cat
+      - https://www.kissusa.com/products/kiss-faux-mink-clusters
+      upper_primary_arc_length_mm_inner_to_outer:
+      - 6.5
+      - 8.5
+      - 11
+      - 13.8
+      - 13
+      - 10.5
+      lower_primary_arc_length_mm_inner_to_outer:
+      - 3
+      - 4
+      - 5
+      - 6
+      - 5.2
+      - 3.8
+      layers: variable length, staggered clusters, tapered ends
+      arc_length_not_endpoint_distance: true
+      test_dark_matte_cosmetic_fiber_separately_from_hair_optics: true
+      diameter_and_material_changes_require_full_radius_collision_retest: true
+      do_not_use_lashes_to_mask_canthus_geometry: true
+    lower_lash_visibility:
+      method:
+      - actual_visible_globe_boundary_and_adjacent_exposed_skin
+      - anterior_exit_before_downward_turn
+      - static_skin_and_globe_segment_collision
+      - separate_coverage_bins
+      - matched_camera_lash_on_off_render
+      require_visible_discrete_lower_lash_silhouettes: true
+      current_counts_are_not_art_pass: true
+      dynamic_binding_and_full_radius_collision_required: true
+    outer_fan_and_lower_lash_reference:
+      reference: ariadne_s_sapphire_gaze.png
+      method: root-fixed outer fan geometry; independent lower projected length; collision recheck per curve
+      no_count_only_pass: true
+      art_acceptance: not passed
+  E05_brows:
+    owns: paired_brow_design_and_groom
+    depends_on:
+    - E01_local_topology
+    source: unoccluded_character_left_brow
+    method:
+    - mirror_design
+    - independent_surface_attachment
+    - head_arch_tail_flow
+    - variable_density_and_taper
+    verify:
+    - shape_similarity
+    - projected_symmetry
+    - root_attachment
+    - visibility
+    - natural_color
+  E06_eye_makeup:
+    owns: independent_lid_local_UV_and_cosmetic_material_layer
+    depends_on:
+    - E02_eyelid_and_fold
+    preserve_original_skin_UV_and_texture_bindings: true
+    method:
+    - parameterized_UV_strip
+    - continuous_mask
+    - separate_liner_shadow_and_skin_parameters
+    gate: no_mask_leakage_or_geometry_substitution
+    shadow_design:
+      method:
+      - separate_packed_high_resolution_mask
+      - warm_bronze_shadow
+      - crease_shading
+      - subtle_lower_shadow
+      - continuous_liner
+      preserve_original_uv: true
+      require_multi_view_and_animation_rebind: true
+      prohibit: cosmetics_as_replacement_for_canthus_or_fold_geometry
+    cheek_pigment_independence:
+      method: sample Lab chroma from registered skin-only reference areas; independent cheek base-color mask;
+        no conversion of redness or shadows into depth
+      geometry_owner: F01_face, local convex anatomical surface prior only
+      preserve_original_normal_map: true
+  F01_face_identity:
+    owns: remaining_face_geometry_excluding_owned_eye_contact_region
+    method:
+    - dense_semantic_curves
+    - ARAP
+    - multi_resolution_curvature
+    - projection_Jacobian
+    - optional_licensed_face_prior
+    regions:
+    - nose
+    - lips
+    - oral_seam
+    - cheeks
+    - jaw
+    - chin
+    - brow_bone
+    verify: region_specific_metrics_and_multi_view_actual_render
+    jaw_contour_recovery:
+      reference: ariadne_golden_laurel_queen.png
+      method: pupil-based similarity alignment, manually traced jaw profile, bounded independent x and z optimization;
+        BVH anterior surface proxy and triangle gate
+      require_calibrated_oblique_and_side_checks: true
+      prohibit: claiming full visual identity from one frontal proxy
+    V833_lip_chin:
+      reference: ariadne_golden_laurel_queen.png
+      observations:
+      - lower vermilion border
+      - closed mouth seam
+      - chin tip
+      - jaw contours
+      - mentolabial transition
+      measure: distance along registered facial vertical axis normalized by interocular distance; trace lower
+        vermilion boundary rather than lip shadow; quantify uncertainty and use side/oblique views for depth
+      optimization: bounded independent width, height and depth corrections; finite-difference or analytic
+        Jacobian; preserve smile and lip curvature, occlusion, neck anatomy, shape keys and weights
+      forbid:
+      - claiming exact match based only on one proxy
+      - using blush or lighting as depth
+      - sharpening chin without proportion correction
+    V835_lip_chin_visual_gate:
+      require:
+      - pupil-aligned actual render; trace actual visible jaw/neck boundary and lower lip
+      - joint 2D and 2.5D lip outline, volume, mentolabial curvature, chin height and side-view profile
+      - verify all shape keys and existing eye geometry
+      - separate pigment and geometry
+      forbid:
+      - using depth threshold on neck as true chin landmark
+      - accepting a single distance metric in place of visual likeness
+      current: actual local deformation; visual pass not established
+    V836_multiview_mouth_chin:
+      regions:
+      - nose base
+      - philtrum
+      - cupid bow
+      - upper and lower vermilion
+      - closed seam
+      - commissures
+      - mentolabial fold
+      - chin pad
+      - jaw
+      - chin-neck transition
+      joint_constraints:
+      - front lip contour, visible chin and jaw
+      - both actual side projections and independently approved side targets
+      - 3D signed distance and surface-normal continuity
+      - mouth closure and teeth clearance
+      - expression and all shape keys
+      forbid:
+      - single lip-chin distance as pass
+      - relabel neck as chin
+      - use cosmetic redness as geometry
+      - mirrored side as independent evidence
+      executed: two accepted local depth update iterations on V835 R3; side artwork from crimson turnaround
+        is one approximate shared reference; full front+left+right joint visual gate pending
+  G01_groom:
+    owns: scalp, side and rear hairstyle design, guide curves, rooted hair geometry and shared hair optics
+    method:
+    - multi_view_art_silhouette
+    - scalp_UV_direction_field
+    - anatomical_rooted_guide_design
+    - nonperiodic_multi_scale_curl_and_clumping
+    - strand_expansion
+    - guide_rig_and_collision
+    crown_sheet_substitution: forbidden
+    unified_hair_optics: native_Principled_Hair_BSDF
+    visible_substrate_must_not_dominate: true
+    preserve_geometry_hair_count_as_evidence_not_acceptance: true
+    design_regions:
+    - crown
+    - temples
+    - ear_behind
+    - neck_side
+    - front_shoulder
+    - back_shoulder
+    - rear_curls
+    additional_groom_density_is_not_acceptance: true
+    forbid_flat_ribbon_like_bundles: true
+    failed_candidate_policy: isolate rejected bundles, redesign guide curvature and cross-section, re-render
+      same views; never promote count-only gains
+    crown_refinement:
+      design: full swept crown with controlled narrow part, coherent crown-to-temple and rear flows, raised
+        soft curls and individually visible flyaways
+      method:
+      - reference region masks and orientation field
+      - actual scalp follicle distribution
+      - surface-bound Darboux or transported local frame
+      - multi-scale coherent guide curves and individual strand expansion
+      material: same actual native hair shader as main lengths, no scalp cap substitution
+      gates:
+      - crown coverage excluding intentional part
+      - front and elevated crown macro and side views
+      - visible individual strand and clump separation
+      - root attachment and actual collision
+      avoid:
+      - density as art acceptance
+      - identical flat parallel sheets
+      - flyaway count as realism
+      dynamic_rebind_required: true
+      crest_refinement:
+        method:
+        - root_fixed_bilateral_S_flow
+        - multi_scale_nonperiodic_crest_valley_design
+        - front_and_top_joint_validation
+        reject:
+        - horn_like_lift
+        - smooth_dome_as_curl_design
+        - flat_ribbon_clumps
+        - new_jewelry_intersections
+        observation: R1 excessive lift rejected; R2 modest ridge variation, artistically not accepted
+        no_extra_density_as_substitute: true
+    top_view_design:
+      reference: regal_golden_laurel_crown_and_curls.png
+      observation_manifest: V824_top_reference_observations.json
+      method:
+      - calibrated_same_camera_top_render
+      - separate_crown_braid_scalp_and_curl_semantics
+      - design_guide_flow_and_rooted_strands
+      - validate_actual_contact_and_clearance
+      no_reference_depth_invention: true
+      prohibit:
+      - adding_hair_count_as_art_pass
+      - braid_ring_as_scalp_coverage_pass
+      - crown_as_hair_gap_mask
+      design: full crown coverage excluding narrow part, continuous curved swept roots, natural round volume,
+        fine strand separation and flyaways; keep shared native hair shader
+    crown_jewelry_boundary:
+      owner: separate crown geometry and jewelry contact; read-only scalp and groom envelope
+      goal: continuous golden laurel arc, faceted crimson gemstone, braid behind crown, natural surface fit
+      required_checks:
+      - front side top render
+      - hair_and_skin_clearance
+      - attachment_to_head_rig
+      - motion_clearance
+      current_trial: 44 leaves, continuous gold arc, ruby, 1440 braid curves; diagnostic only
+    crown_closed_ring:
+      require_true_360_degree_closed_band: true
+      verify_closed_mesh_and_leaf_attachment: true
+      verify_head_and_groom_clearance: true
+      body_scalp_must_not_be_inflated_for_hair_volume: true
+      require_isolated_skin_and_hair_render: true
+      target_round_strand_bundle_cross_sections: true
+    forehead_curtain_locks:
+      reference: ariadne_golden_laurel_queen.png
+      method:
+      - actual scalp attachment
+      - bilateral curtain S locks
+      - individual length and round cross section variation
+      - separate tapered temple wisps
+      - skin and crown centerline collision
+      same_native_hair_material: true
+      must_not_inflate_scalp: true
+      R1_broad_bundles_replaced: true
+      require_art_and_dynamic_validation: true
+    interlock_gap_fill:
+      method: rooted interpolation of adjacent spatial guides with distinct fiber length and direction; actual
+        skin and selected garment/metal collision tests
+      forbid:
+      - solid scalp inflation
+      - uncontrolled bridges
+      - strand counts as coverage proof
+      require:
+      - multi-view actual rendered coverage
+      - curl cross-section and individual fiber visibility
+      - full radius dynamic contact
+    crown_volume_recovery:
+      method: actual scalp ray roots, interleaved polar guides, individual tapered strands; ring follows robust
+        sampled hair envelope
+      must_preserve_individual_curls_and_center_part: true
+      no_scalp_inflation: true
+      static_only: true
+    V833_top_and_bangs:
+      reference_top: regal_golden_laurel_crown_and_curls.png
+      reference_front: ariadne_golden_laurel_queen.png
+      top:
+      - register top camera and scalp center
+      - segment center part, bilateral flow, interleaved braids, separate curved guide locks and rear curls
+      - rebuild round 3D curl cross sections with varied phase and volume; use real tapered strands to fill
+        gaps
+      - fit crown inner ring to measured groom envelope; check scalp and hair clearances independently
+      - restore centered gemstone and laurel artistry
+      forehead:
+      - trace reference hairline and bangs in frontal and oblique views
+      - independent S-shaped face framing locks, asymmetry and taper
+      - avoid sheet-like masses and preserve eye visibility
+      - blend roots and flow into lateral curls
+      acceptance:
+      - independent top/front/side actual render
+      - coverage and void metrics from strand silhouettes
+      - no scalp inflation
+      - full dynamic attachments and collisions
+      current_status: V832 R2 geometric volume recovery verified; full reference topology and aesthetics pending
+    V835_crown_and_fiber_reconstruction:
+      reference: regal_golden_laurel_crown_and_curls.png
+      require:
+      - central part topology
+      - individual primary and secondary curl geometry
+      - true rooted fine fibers
+      - distinct bronze-gold crown braid
+      - real central faceted ruby and metal mounting
+      - top/front/side visual check
+      - measured crown-to-groom contact and skin clearance
+      - full dynamic hair and accessory binding
+      forbid:
+      - adding strand count as sole evidence of artistic convergence
+      - using inflated scalp as hair
+      - hiding old groom without rollback
+      - using static centerline checks as dynamic certification
+      current: R1 ruby installed; R2 top cap replaced in candidate; R3 filled central part but visual fail
+        remains
+    V841_root_lift_and_braid:
+      method: preserve existing root coordinates; shape root-mid-tip independently; use three interwoven bundles
+        along real temple guides; maintain same hair material; check skin centerline collision
+      reference_techniques:
+      - https://www.bassbrushes.com/post/how-stylists-shape-layers-using-round-brushes
+      - https://www.youtube.com/watch?v=DN8Rz0gGIGQ
+      executed:
+        lifted: 1790
+        rejected: 70
+        additional_fine_strands: 465
+        braids:
+        - guide: V809 coherent temple curl 46 | native
+          strands: 156
+          bundles: 3
+        - guide: V809 coherent temple curl 45 | native
+          strands: 156
+          bundles: 3
+        - guide: V809 coherent temple curl 48 | native
+          strands: 156
+          bundles: 3
+        - guide: V809 coherent temple curl 49 | native
+          strands: 156
+          bundles: 3
+        root_position_preserved: true
+        static_centerline_check: true
+      remaining: actual groom silhouette and crown fit visual acceptance; full radius collision and shared
+        dynamic rig; no scalp inflation
+  C01_couture:
+    owns: garment_panels_seams_straps_gauze_trim
+    method:
+    - pattern_design
+    - material_stretch_bend
+    - native_cloth_or_XPBD
+    - contact_constraints
+    check:
+    - left_axilla_gap
+    - strap_anchor
+    - trim_continuity
+    - silhouette
+    - coverage
+    - collision
+    shoulder_back_strap:
+      method:
+      - surface_parameterization
+      - varying_width_design
+      - continuous_gold_piping
+      - explicit_corset_anchors
+      - seam_and_cloth_contact
+      design_acceptance: front side and unobstructed diagnostic back views plus ordinary full-character render
+      static_surface_fit_is_not_dynamic_acceptance: true
+    skirt_reference_fit:
+      owner: C01 only
+      reference: ariadne_front_side_back.png
+      observations:
+      - semantic fabric mask
+      - waist and hem contours
+      - slit boundary
+      - fold centerlines
+      - orientation tensor
+      - layer ordering
+      method:
+      - pose-aware registration or pose-invariant local constraints
+      - panel UV curve parameterization
+      - nonperiodic multiscale ridge and valley geometry
+      - seam constrained garment simulation
+      - independent organza and embroidery
+      - coupled fabric and trim displacement
+      reject:
+      - photometric_gradient_as_true_geometry
+      - random_noise_as_couture_design
+      - unverified_pose_correspondence
+      - opaque_overlap_as_transparent_layer
+      - new_cloth_body_or_layer_collision
+      validation:
+      - front side back actual render
+      - fold line residual per panel
+      - layer separation
+      - seam continuity
+      - slit coverage
+      - static and dynamic collision
+      failed_trial_policy: isolate panel, change geometry design hypothesis, do not repeat amplitude-only edits
+    reference_ornament_and_drape:
+      reference: ariadne_front_side_back.png
+      method:
+      - surface-projected gold laurel filigree per panel
+      - separate corset, shoulder straps, organza and train motifs
+      - reference-inspired extended cascading edge
+      - shared continuous cloth and trim field
+      - BVH overlap pair count against body and main skirt
+      - rollback when overlaps increase
+      prohibit:
+      - embroidery as substitute for garment pattern and drape
+      - claiming quantitative OpenCV improvement without matched render
+      - new detached ornament during motion
+      current_scope: static diagnostic only; existing cloth layers still need reconstruction and dynamics
+    cloth_solver_initialization:
+      required:
+      - single-layer pattern and seam reconstruction
+      - initial layer nonintersection
+      - separate cloth material parameters
+      - waist and seam pins
+      - native solver
+      - static and dynamic contact and ornament rebind
+      reject_if: interlayer collision increases or distortion grows; do not transfer failed proxy
+      V830_proxy_trial: rejected
+    V836_joint_cloth_fit:
+      reference: same-pose frontal red gown; different-pose side/back prior only
+      geometry: connected fitted corset, original full resolution main skirt, two side drapes, organza layers,
+        straps, gold binding, seams, belt, chains, jewel; shared smooth field for connected components
+      physical: validate oriented nearest surface residual plus exact triangle intersection; then independent
+        inter-layer intersection, sewing, thickness, gravity and dynamic cloth solver; never treat static fit
+        as simulation
+      color: red silk candidate based on previous crimson reference; preserve original texture maps and metal;
+        confirm latest supplied effect image before approval
+      executed: five bounded coupled field candidates evaluated, gain 0.25 accepted; 28 component meshes included;
+        four fabric material candidates; no dynamic cloth pass
+      appearance_refinement:
+        method: OpenCV CIE Lab median color distance of common visible red textile pixels; controlled fixed
+          light/camera and pigment parameter changes; preserve textures and normal/ORM maps; separate organza
+          opacity
+        observed_before: 41.861202157358164
+        observed_after: 23.834186271346127
+        scope: selected shared red pixels only; reference is prior red gown image, not latest supplied image
+    V838_white_couture:
+      scope: replace red gown with white reference styling
+      actual: four layered skirt panels, original ivory textile maps, raised gold vines, scalloped hem pipes,
+        two blue stones and bezels
+      method: bounded polar envelope of actual anatomy and skirt, dilated and Gaussian-smoothed radial samples,
+        separate collision checks, nearest source weights
+      reference_method: manual contour trace and OpenCV signed distance maps prepared, not used as numeric
+        acceptance of R5; requires calibrated pose-invariant optimization
+      pending:
+      - correct upper-arm chiffon anchors, full sewn pattern, layered gravity cloth, reference silhouette and
+        folds, dynamic regression
+      - restore validated wrist/ball contact and crossed-leg animation without pose regressions
+      gate: all geometry and all reference view render and physical gates required
+    V841_waist_gathering:
+      method: per-panel continuous height-dependent world space field; trim and embroidery follow panel; validate
+        actual evaluated geometry after rig change
+      executed:
+      - layer: V838 ivory couture cascade -1 layer 0
+        actual_gain: 0.7
+        actual_overlap:
+          body: 0
+          base: 0
+          thread: 0
+          V838 ivory couture cascade -1 layer 1: 0
+          V838 ivory couture cascade 1 layer 0: 0
+          V838 ivory couture cascade 1 layer 1: 0
+        adopted: true
+        top_before: 1.1352341175079346
+        top_after: 1.1527193784713745
+      - layer: V838 ivory couture cascade 1 layer 0
+        actual_gain: 1
+        actual_overlap:
+          body: 0
+          base: 0
+          thread: 0
+          V838 ivory couture cascade -1 layer 0: 0
+          V838 ivory couture cascade -1 layer 1: 0
+          V838 ivory couture cascade 1 layer 1: 0
+        adopted: true
+        top_before: 1.1319999694824219
+        top_after: 1.1569957733154297
+      - layer: V838 ivory couture cascade -1 layer 1
+        actual_gain: 1
+        actual_overlap:
+          body: 0
+          base: 0
+          thread: 0
+          V838 ivory couture cascade -1 layer 0: 0
+          V838 ivory couture cascade 1 layer 0: 0
+          V838 ivory couture cascade 1 layer 1: 0
+        adopted: true
+        top_before: 1.0993748903274536
+        top_after: 1.1243666410446167
+      - layer: V838 ivory couture cascade 1 layer 1
+        actual_gain: 0.45
+        actual_overlap:
+          body: 0
+          base: 0
+          thread: 0
+          V838 ivory couture cascade -1 layer 0: 0
+          V838 ivory couture cascade -1 layer 1: 0
+          V838 ivory couture cascade 1 layer 0: 0
+        adopted: true
+        top_before: 1.0956246852874756
+        top_after: 1.1068862676620483
+      alpha:
+      - material: V838 champagne white translucent organza
+        alpha_before: 0.46000000834465027
+        alpha_after: 0.3799999952316284
+        linked: false
+      - material: V838 sheer ivory chiffon cascade
+        alpha_before: 0.3100000023841858
+        alpha_after: 0.3100000023841858
+        linked: false
+      corset_pose_compensation:
+      - object: V714 independent structured corset cup shell.001
+        max_mm: 23.424509509140822
+        residual_mm: 0.028976541696066397
+      - object: V720 smooth neckline and lower gold binding.001
+        max_mm: 19.137204380355545
+        residual_mm: 0.023145123095197367
+      - object: V721 continuous fitted V waist belt.001
+        max_mm: 16.986848007998063
+        residual_mm: 0.017323785531066217
+      - object: V721 raised gold belt borders.001
+        max_mm: 22.452439564212412
+        residual_mm: 0.020863009304756153
+      - object: V721 raised laurel belt filigree.001
+        max_mm: 22.19997442277212
+        residual_mm: 0.02338962725971639
+      remaining: connect every gathered seam to corset/waistband, actual cloth dynamics and transparent optical
+        acceptance
+  A01_anatomy_and_motion:
+    owns: pose_joint_controls_and_local_corrective_shapes
+    method:
+    - calibrated_joint_frames
+    - swing_twist
+    - constrained_IK
+    - volume_preserving_skinning
+    - correctives_rebased_to_pose
+    wrist:
+      prohibit_full_axial_rotation: true
+      redistribute_to_forearm: true
+      static_wrist_axial_search_limit_deg: 3
+      limit_is_diagnostic_and_rig_specific: true
+      preserve_ball_palm_and_finger_contact: true
+      test_cross_section_and_continuous_volume: true
+      grip_revision: neutral wrist axial twist target; redistribute actual rotation through shoulder and forearm,
+        measure cross section and palm-finger-sphere contact; no simple wrist roll
+      static_transfer_policy:
+        method: verify exact source chain compatibility, topology and per-key correspondence before applying
+          a prior repair; transfer right holding chain and compatible local correction deltas atomically
+        validate:
+        - rig-weighted anatomical region rather than rectangular crop
+        - sphere center and contact proxy
+        - cross_section_relative_to_corrected_reference
+        - unrelated_vertex_max_and_p99_displacement
+        - dynamic skinning and true contact before release
+        do_not_inherit_previous_pass: true
+        current_status: static transfer only; finger flex and dynamic clearance not validated
+    motion:
+      verify_blink_hair_contact_cloth_contact_and_balance: true
+      require_actual_animation_not_static_curves: true
+    foot_support:
+      measure: sole_and_heel_contact_with_pedestal_and_support_polygon
+      correction: anatomical_pose_and_or_designed_pedestal_support
+      forbid: fake_contact_by_unverified_global_translation
+      validate: actual_surface_contact_and_balance
+      static_relief_trial:
+        method: actual pedestal top and shoe lower plane heights; separate bronze relief, checked body and
+          skirt overlap
+        no_dynamic_balance_claim: true
+    reference_stance:
+      target: match latest approved full-body pose while respecting anatomy and support; clarify golden sphere
+        arm pose conflict via explicit user approval before removing sphere or changing holding identity
+      method:
+      - pose landmarks and calibrated cameras
+      - joint constrained IK
+      - whole body center of mass and support polygon
+      - footwear contact and cloth regarment
+      - rebind affected components
+      current_static_trial: left ankle forward 18 mm and medial 6 mm; right support unchanged; holding arm
+        retained
+      not_final: true
+      require_revalidation:
+      - skin correctives
+      - footwear and pedestal
+      - gold sphere and thread contact
+      - garment and hair
+      - full animation
+    golden_thread_and_fx:
+      scope: thread path and optical FX only; no joint or hand geometry writes
+      path: one continuous curve from sphere around body to pedestal, K composition and golden-ratio anchors,
+        collision clear
+      fx: restrained gold specular, emission, fine particles and trail; preserve character readability
+      validation: actual full character static and animated clearances; no shader proxy for geometry
+    hair_sweep_revision:
+      sequence: head and shoulder anticipation, coordinated clavicle scapula elbow wrist fingers, hand back
+        contacts hair, friction and displacement, gravity recovery, distinct return path to waist
+      validation: actual per-frame hair-hand-body-cloth contact and motion; no static proxy
+    hand_sphere_grip:
+      method: independent finger FK search constrained by sphere distance proxy; fixed wrist and ball; recheck
+        gold thread contact after integration
+      static_only: true
+      require_true_wire_contact_and_dynamic_grasp: true
+    gold_thread_contact_interface:
+      method: existing rig preserving static path redesign, actual sphere and pedestal anchors, collision tested
+        in evaluated mesh, iterative inverse mapping
+      static_centerline_is_not_full_radius_or_dynamic_pass: true
+      magic_particles_pending: true
+      static_spark_fixture: 36
+      animated_spark_trial: 54
+    motion_rebase:
+      method: current pose relative quaternion deltas; retain right wrist and ball; test geometry and hair
+        approach
+      full_body_coordination_required: true
+      representative_guide_test_is_not_production_physics: true
+      require:
+      - root binding
+      - full groom collision
+      - garment motion
+      - joint velocity and acceleration
+      - continuous collision
+      - independent GLB replay
+    V841_pose_gates:
+      priority: elegance and anatomy over K composition; keep wrist volume and safe grip
+      grip: five additional closure trials rejected; retain 119 near-ball vertices and zero actual intersections
+      left_arm: lowered using actual IK; corset compensation after evaluated collision review; static only
+      legs: all proposed crossed-leg IK targets unreachable; retain source pose; solve pelvis and support geometry
+        jointly before retry
+      remaining: safe crossed stance, hand grip shape refinement, shared groom skin and contact-driven hair
+        sweep animation
+  B01_full_body_surface:
+    owns: non_overlapping_anatomical_body_regions_excluding_eye_and_face_owned_regions
+    regions:
+    - neck
+    - shoulders
+    - upper_arms
+    - elbows
+    - forearms
+    - hands
+    - torso
+    - pelvis
+    - thighs
+    - knees
+    - calves
+    - ankles
+    - feet
+    method:
+    - semantic_region_and_curvature_analysis
+    - adaptive_conforming_local_subdivision_when_sampling_is_insufficient
+    - limit_surface_or_curvature_constrained_sculpt
+    - preserve_anatomical_landmarks_and_joint_contact
+    bridge_policy: explicit_topology_provenance_and_attribute_transfer
+    prohibit:
+    - global_smoothing_as_sculpting
+    - pose_mismatch_as_geometry_residual
+    - roughness_proxy_as_art_acceptance
+    validation:
+    - regional_shape_and_curvature
+    - cross_section_and_volume
+    - seam_continuity
+    - same_camera_render
+    - dynamic_skinning_and_contact
+    integration: rebind_affected_accessories_garments_and_contact_maps_only_after_geometry_merge
+    V836_full_body_cycle:
+      region_order:
+      - face and neck
+      - shoulders clavicles torso and upper arms
+      - elbows wrists and fingers
+      - waist pelvis legs and feet
+      - crown and hair
+      - corset straps waist skirt train organza
+      - gold thread sphere and pedestal
+      - lighting materials animation
+      shared_state: all regions reproject from a single versioned native geometry and fixed pose; preserve
+        body anatomy, ball contact and footwear; do not retarget a different-pose image as exact silhouette
+      gate: full-body measurements and independent multiview actual renders; do not treat a garment-only field
+        or one face profile as full-body completion
+      current_scope: first lower-face and garment experiments only; all other regions remain under existing
+        gates
+  S01_footwear:
+    owns: shoe geometry, heel profile, sole last, sandal straps and footwear material only
+    method:
+    - reference_design
+    - monotone_curved_stiletto_profile
+    - smooth_beveled_sole
+    - shaped_ribbon_straps
+    - actual_foot_shoe_clearance
+    boundary_contracts:
+    - A01 controls foot pose and balance; S01 must request pose change via explicit interface
+    - pedestal contact must be independently validated
+    reject:
+    - support_contact_as_style_acceptance
+    - new_skin_penetration
+    - unverified_rig_binding
+    - global_translation_to_fake_contact
+    dynamic_release_requires: rebind to actual foot rig and validate support, motion and collision
+optimization:
+  objective:
+    geometric:
+    - landmarks
+    - contours
+    - curvature
+    - semantic_aperture
+    - contact
+    - collision
+    - anatomy
+    optical:
+    - skin
+    - iris
+    - hair_directional_response
+    - makeup
+    - visibility
+    regularization:
+    - ARAP
+    - smooth_boundary
+    - volume
+    - deformation_energy
+    separation: optimize_camera_then_geometry_then_material_then_joint_feedback
+  per_region_metrics:
+    no_global_average_can_hide_local_failure: true
+    target_and_baseline_same_registration: true
+    report_units_sample_count_and_uncertainty: true
+    pose_mismatch_policy: register_pose_or_compare_pose_invariant_features; never_directly_fit_incompatible_2D_silhouette
+  iteration:
+    maximum_react_rounds_per_campaign: 30
+    adaptive_early_stop_on_verified_convergence: true
+    no_repeated_failed_configuration_without_new_hypothesis: true
+    no_version_increment_as_progress: true
+    candidate_acceptance: actual_reimported_visual_gain_and_all_local_safety_gates
+    rollback_on_regression: true
+    numerical_gain_alone_is_not_acceptance: true
+    GPU_differentiable_path:
+      required_for_final_inverse_rendering: true
+      blocked_until_hardware_and_licensed_dependencies_verified: true
+      if_claimed_require_actual_gradient_and_loss_trace: true
+      no_equivalence_claim_for_cpu_non_differentiable_rasterization: true
+  hybrid_objective:
+    equation: L = sum_v sum_r w_vr (L_silhouette + L_landmark + L_visible_depth + L_normal + L_semantic) +
+      L_local_SDF + L_anatomy + L_curvature + L_ARAP + L_contact + L_cloth + L_groom + L_temporal
+    units: normalize pixel distances by camera scale, metric residuals by anatomical region; report original
+      units per view, confidence and uncertainty; never average away regression
+    importance_sampling: sample contours, curvature extrema, lips, canthi, cloth seams, finger joints, hair
+      roots, jewelry contact and occlusion more densely; reserve uniform and holdout samples to detect overfit
+    acceptance: each high confidence region and view must improve or remain within its predeclared tolerance;
+      collision, anatomical, topology and dynamic gates are hard constraints
+    cycle:
+    - render exact current mesh and semantic ID/depth/normal buffers
+    - register reference observations
+    - compute regional residuals and rank root causes
+    - solve small coupled 3D proposal with trust region
+    - test actual geometry, render same cameras
+    - accept only if all hard gates and holdout improve; otherwise rollback and change mechanism
+    - persist native and tested export after each accepted checkpoint
+    convergence: respect existing 26 representative x30 and spherical anchor schedule; record actual completed
+      evaluations; do not fabricate iterations or declare artistic acceptance from a proxy
+validation:
+  diagnostic:
+    run_independent_subsystem_tests: true
+    freeze_camera_and_material_for_geometry_AB: true
+    freeze_geometry_for_optical_AB: true
+    render_before_after_actual_model: true
+    record_original_and_candidate_hashes: true
+    required_eye_views:
+    - front_face
+    - front_eye_macro_no_denoise
+    - eye_45deg
+    report_observation_confidence: true
+    V833_required_views:
+    - front_face
+    - front_eye_macro
+    - left_three_quarter
+    - right_three_quarter
+    - left_profile
+    - right_profile
+    - top_crown
+    - forehead_hairline
+    V836_evidence_policy:
+      new_reference: must be readable and hash locked before pixel claims
+      visual: actual native renders at same camera and light, plus original images; mark diagnostic samples
+        and mismatched pose
+      geometric: per-region and per-view signed-distance, contour, overlap and surface-normal reports; count
+        trials and accepted edits separately
+      learning: log actual backend, model weights version, license and inference execution; no proxy substitution
+      release: all full-fidelity compatibility and remote SHA256 requirements remain unchanged
+  final_static:
+    approved_reference_views_only_for_similarity_claims: true
+    dense_camera_sweep_for_anatomical_consistency: 266
+    exact_independent_observation_count_reported: true
+    representative_anchor_angles_deg:
+    - 0
+    - 90
+    - 180
+    - 270
+    face_landmark_target_normalized_by_interocular_distance: 0.01
+    visible_contour_IoU_target: 0.95
+    thresholds_are_design_targets_not_claims_of_achievement: true
+    no_new_invalid_intersections_or_nonmanifold_edges: true
+    required_inverse_rendering_stage_passed: true
+    independent_visual_review: required
+  final_dynamic:
+    tests:
+    - open_eye
+    - half_closed_eye
+    - closed_eye
+    - blink_cycle
+    - right_hand_sphere
+    - hair_sweep
+    - cloth_hair_contact
+    - balance
+    - loop_closure
+    evaluate_every_frame_and_sample_critical_contacts: true
+    no_static_test_as_dynamic_pass: true
+  export:
+    native_blend_and_complete_GLB: required
+    portable_GLTF_hair_material: independently_validated_PBR_and_anisotropy_where_supported
+    native_Hair_BSDF_equivalent_in_GLB: false
+    ensure_morph_and_rig_semantics_survive_export: true
+    reimport_exported_model: required
+    independent_GLB_renderer: required
+    same_camera_comparison: required
+    no_proxy_or_incomplete_mesh_as_full_model: true
+    publish_only_with_appropriate_authorization: true
+    portable_hair_conversion:
+      required: all visible groom components converted to explicit strand geometry with verified PBR material
+        and preserved attachment and animation
+      fixture_result:
+        actual_lash_strands: 635
+        reimport_meshes: 4
+        reimport_vertices: 114300
+      fixture_not_full_character: true
+      full_character_export_gate: must verify actual reimported GLB geometry, material, armature, morphs, animations,
+        hair/cloth/hand contacts and reference render
+    full_fidelity_contract:
+      default_delivery: single self-contained production GLB, plus single complete authoritative YAML; preserve
+        the editable native project privately as a separate recovery artifact
+      source_inventory:
+      - per-object topology and vertex count
+      - all garment layers and jewelry
+      - per-strand control-point count, radius, material and attachment
+      - all UV sets and original texture dimensions and hashes
+      - rig hierarchy and joint influence distributions
+      - all skins, morph target names and deltas
+      - all animation clips, frame range, sampling and channels
+      - physics caches and baked deformation representation
+      - camera and supported light properties
+      - FX and material graph portability
+      required_preservation:
+        geometry: retain all native and approved source detail; prohibit decimation and lower resolution as
+          a transfer workaround
+        groom: preserve each visible strand and source control-point sampling; exact or explicitly validated
+          error-bounded conversion only; retain dynamic root attachment and motion
+        textures: preserve original source resolution, channels and color space; lossless image storage by
+          default, no 1024px replacement or JPEG conversion for transfer
+        morphs: preserve all shape keys and their original deltas; no epsilon truncation or sparse approximation
+          for upload size; exact zero-only sparse storage is permitted if roundtrip equality is proven
+        skinning: preserve required joint influences, weight normalization and deformation semantics; all influence
+          sets or validated equivalent, no silent four-weight pruning
+        motion: retain approved clips, duration, blink, hair sweep, cloth and accessory motion; bake unsupported
+          simulation into validated portable animation without losing approved appearance
+        lighting_fx: include supported punctual lights, emissive effects and validated portable animation;
+          report viewer-specific differences rather than promise exact native area-light or Hair BSDF equivalence
+        compression: lossless transport/archive only by default; Draco quantization or lossy geometry/image
+          compression requires separate user approval and measured equivalence; never silently change production
+          asset for upload
+      validation:
+      - read back all meshes, textures, rig, skins, morphs, animations and lights from exact final GLB
+      - compare per-component inventories and numerical geometry/weights/deltas against approved source
+      - verify source-to-export world-space pose and all animation frames
+      - compare reference views and independent renderers
+      - reject missing material, missing motion, detached strands, missing bone influence, or unapproved fidelity
+        loss
+      - record source and destination SHA256, exact byte size, exporter options and every intentional conversion
+      upload_policy:
+        destination_folder_id: 1zbaCTS8bWfoo0JH0v6XE5QmVqPQ0XiPn
+        final_format: one unabridged GLB; no LOD or preview substitute
+        large_file: User authorized lossless split archives. Verify every uploaded part and reconstructed exact
+          GLB hash; no change of model bytes to meet transport size.
+        intermediate_backup: lossless verified partitions allowed only for recovery backups; never present
+          as final one-file upload
+        verify_remote: size and SHA256 must match exact local final artifact; no success until provider confirms
+        previous_compact_file: diagnostic preview only, retain separately, never overwrite or label as final
+    compatibility_gate:
+      required_extensions: []
+      forbid_draco_as_required_extension: true
+      preserve_source_texture_resolution: true
+      preserve_all_joint_influences: true
+      groom: all original control points, explicit six-sided tapered tubes for this checkpoint; PBR is not
+        native hair BSDF equivalent
+      checks:
+      - GLB header and every buffer range
+      - all accessor values finite
+      - all index bounds
+      - all joint indices and weights
+      - embedded image decode
+      - independent full-model reader and renderer
+      - viewer memory budget
+      - lossless split/reassembly checksum
+      release_gate: do not claim entire scene loads in target viewer unless actually tested; format validation
+        and core reimport alone are insufficient
+    visual_lod_authorization:
+      source_master: immutable full native model; never optimize it destructively
+      protected:
+      - all full body and limb skin, including currently garment-occluded surfaces
+      - forehead, temples, ear region and entire side-face anatomy
+      - continuous scalp, even if currently occluded
+      - eyebrows, lashes, hairline, bangs, braids, temple and flyaway strands
+      - original texture dimensions, rig and morph targets in native master
+      allowed:
+      - lossless deduplication
+      - visibility-aware reduction of dense rear/part hair fibers, preserve spatial extrema
+      - bounded strand sampling error
+      - remove hidden backup objects from export only
+      - exclude unapproved animation tracks from static viewing derivative
+      shared_groom_rig: 'future work: group secondary strands by guide/lock; preserve individually visible
+        hero strands and collision response; do not claim dynamic rig based on static mesh export'
+      readback:
+        reader: trimesh 4.11.1
+        file: Ariadne_V842_R5_Visual_LOD_STATIC.glb
+        geometries: 516
+        vertices: 11596745
+        faces: 22942900
+        load_seconds: 5.741767347999485
+        peak_rss_mb: 1541.3828125
+        scope: independent complete mesh scene load, not skinned animation evaluation or GPU rendering
+      native_comparison: &id001
+      - view: front
+        mean_absolute_rgb_8bit: 1.079674243927002
+        p95_absolute_rgb_8bit: 2.0
+        pixels_with_any_channel_delta_gt_20_pct: 2.5510204081632653
+      - view: threequarter
+        mean_absolute_rgb_8bit: 0.983967125415802
+        p95_absolute_rgb_8bit: 2.0
+        pixels_with_any_channel_delta_gt_20_pct: 2.13687818877551
+      forbid:
+      - delete concealed limbs or skin that may become visible
+      - use static viewing LOD as editable animation master
+      - claim dance dynamics verified by static reader
+  adversarial_review:
+    rounds: 3
+    independence: separate_review_evidence_and_no_self_certification
+    review_axes:
+    - geometry_and_anatomy
+    - optical_and_art
+    - packaging_and_reproducibility
+    failure: rollback_or_keep_diagnostic_only
+  release:
+    require_user_art_acceptance: true
+    require_static_dynamic_and_export_pass: true
+    complete_zip: only_after_verified_complete_export
+    diagnostic_preview_when_requested: clearly_label_not_final
+    no_false_final_label: true
+    delivery: single complete self-contained GLB only after full release gates; upload to established Google
+      Drive .NEMA/model folder and verify remote file hash; no partial upload
+    checkpoint_policy: Full-fidelity diagnostic checkpoints may be delivered if clearly labeled and requested.
+      Transfer-reduced files may not replace the production baseline or complete delivery. Final promotion
+      requires all static, dynamic, reimport, independent render and inventory gates.
+    persistent_native_backup: 'After each accepted edit: export original native blend, manifest, SHA256 and
+      scripts to persistent storage; verify readable remote bytes; do not rely on temporary runtime.'
+github_actions:
+  repository: UlyssesLeoLee/.NEMA
+  trusted_workflow_only: true
+  transport:
+    verify_large_input_hash: true
+    no_public_diagnostic_model_upload_without_authorization: true
+    local_or_self_hosted_runner_allowed_if_secure: true
+    runtime_recovery:
+      verified_run: 47331201759
+      runtime: Blender 4.5.3 Linux x64
+      archive_sha256: 975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
+      remove_conflicting_LD_PRELOAD: true
+      verify_all_12_parts: true
+    large_model_transport: Preserve exact bytes using supported authenticated resumable transport or lossless
+      recovery chunks. No credential exposure, no public uploads of private model, no automatic quality reductions.
+    optional_gpu_prior_lane:
+      enabled_by_default: false
+      gate: licensed weights and authorized GPU runner available; no private data egress without approval
+      fallback: analytic CPU mode retains correct labeling; no claim of actual neural inference
+  jobs:
+  - id: preflight
+    needs: []
+    output: verified_input_manifest
+  - id: reference
+    needs:
+    - preflight
+    output: frozen_face_turnaround_256_landmarks_and_2_5D_constraints
+  - id: topology
+    needs:
+    - reference
+    output: local_mesh_and_topology_map
+  - id: face
+    needs:
+    - topology
+    output: isolated_face_delta_and_P00_OpenCV_matched_render_solver_trace
+  - id: body_surface
+    needs:
+    - topology
+    output: isolated_body_region_delta
+  - id: eye_contact
+    needs:
+    - topology
+    - face
+    output: isolated_contact_candidate
+  - id: eye_groom_makeup
+    needs:
+    - topology
+    - face
+    output: isolated_groom_and_makeup
+  - id: groom
+    needs:
+    - preflight
+    - reference
+    output: isolated_hair_candidate
+  - id: couture
+    needs:
+    - preflight
+    - reference
+    output: isolated_garment_candidate
+  - id: anatomy
+    needs:
+    - preflight
+    - reference
+    output: isolated_pose_candidate
+  - id: footwear
+    needs:
+    - preflight
+    - reference
+    output: isolated_footwear_candidate
+  - id: integrate
+    needs:
+    - face
+    - eye_contact
+    - eye_groom_makeup
+    - groom
+    - couture
+    - anatomy
+    - body_surface
+    - footwear
+    output: candidate_and_conflict_report
+  - id: integration_rebind
+    needs:
+    - integrate
+    output: refreshed_attachment_and_boundary_contact_evidence
+  - id: render_review
+    needs:
+    - integration_rebind
+    output: same_camera_visual_evidence
+  - id: export_review
+    needs:
+    - render_review
+    output: reimport_and_portable_renderer_evidence
+  job_policy:
+    unrelated_experiments_continue_when_one_job_blocks: true
+    integration_missing_subsystem: diagnostic_only_never_final
+    fixture_success_is_not_production_success: true
+    require_actual_executable_versions_and_logs: true
+    cache_key_includes_source_reference_algorithm_hash: true
+    artifact_names_do_not_certify_status: true
+    this_contract_does_not_claim_workflow_already_deployed: true
+    production_artistic_promotion_requires_P00_pass: true
+    isolated_parallel_experiments_are_not_downstream_artistic_acceptance: true
+    production_content_inventory_required: true
+anti_hijack:
+  prohibited_substitutions:
+  - old_reference_for_active_reference
+  - generated_view_for_independent_observation
+  - sparse_landmark_gain_for_art_acceptance
+  - geometry_smoothing_for_required_ARAP_or_sculpt
+  - increased_hair_count_for_groom_design
+  - scalp_sheet_for_real_hair
+  - makeup_for_anatomical_structure
+  - eyeball_enlargement_for_canthus_contact
+  - fixture_for_full_character_production
+  - native_scene_render_for_exported_GLB_render
+  - static_contact_for_dynamic_collision
+  - claimed_implementation_for_executed_code
+  verify:
+  - exact_source_and_target_hashes
+  - actual_algorithm_execution_and_native_geometry_change
+  - per_region_ownership_and_dependency_graph
+  - explicit_rollback_and_evidence_invalidation
+  - same_camera_actual_render_and_independent_review
+  - no_final_label_or_publication_without_authorization
+current_execution_evidence:
+  scope: V832 R2 native recovery after V830 original unavailable
+  audit_filename: V832_R2_execution_audit.json
+  audit_sha256: 83aee5f6d8828b5e109cfe1cc5a7252f0e281df1e0e5f67e2d4442c318638c36
+  review:
+    face: jaw narrower and shorter than restored base, but visual identity and V827-V830 facial detail inheritance
+      are not accepted
+    crown: thicker coverage and new closed ring; visible upper groom still too continuous and helmet-like,
+      missing refined central gem and individual sculptural curls
+    light: three area lights used in actual inspection renders only, not a portable GLB light rig
+  remaining:
+  - V823 restored base; not exact V830 inheritance
+  - Frontal depth-threshold jaw contour proxy, not a full OpenCV multiview match
+  - Crown static skin nonintersection and sampled hair proximity only
+  - Top groom still requires curl separation and crown decoration
+  - No GLB exported, no Google Drive upload
+  release_allowed: false
+  V833_R1_reported_but_unverified: No V833 artifact or audit available in active storage. Do not promote or
+    reproduce numeric claims as verified results.
+  full_fidelity_discrepancy:
+    verified_V815:
+      bytes: 643980736
+      meshes: 164
+      skins: 5
+      animations: 1
+      materials: 21
+      images: 15
+      archive_sha256: 6c5bb0b7a99fc4b7b0ef3a9a7b3477ea6e666a1788320e054e0f06d25629ada9
+    V832_static:
+      bytes: 116830576
+      meshes: 272
+      skins: 1
+      animations: 0
+      materials: 20
+      images: 15
+      classification: incomplete static diagnostic
+    V832_compact:
+      bytes: 77159604
+      meshes: 272
+      skins: 1
+      animations: 0
+      materials: 20
+      images: 15
+      max_texture_dimension: 1024
+      morph_component_truncation_m: 1.0e-05
+      classification: rejected for production use; private preview only
+      drive_sha256: e01b9dcaefb9b68b7ecbb41a88d35a6b4a25f0632faa90e3be3c4296b0dba805
+    conclusion: Complete model not yet produced. Restore and test lost capabilities; never infer full fidelity
+      from mesh count or successful static reimport.
+  V834:
+    native_sha256: 3f5ffb1038c2462bb992a64f1742e0313be72e6b569a6fbb8dd4fdf485dacf68
+    glb_sha256: 0af03b824d616e1e6069bec73a77c67dc7d91fd19bbdc693c757da3da0f4d831
+    glb_bytes: 1124220700
+    eye_and_chin: actual geometry and color-boundary proxies, front view only
+    top_groom: new strands and reference-inspired S curves; no calibrated top-view visual pass
+    export: no mandatory extension, full source control points, full original texture dimensions and joint
+      sets; static only
+    full_model_render_or_target_viewer_verified: false
+  V835:
+    audit_file: V835_R3_execution_audit.json
+    audit_sha256: bea4a12e22b480f2ee386d018e3a9fdb0093b1264ba920daa9694951f88a9f06
+    native:
+      file: V835_R3_STATIC_NOT_FINAL.blend
+      bytes: 257555870
+      sha256: 82ddb0880f144035a78e579b1394cc83e50670ca97a4bf564b15bb0e511a0095
+    release_allowed: false
+    limitations:
+      face: ruby visible; mouth and chin changed but still visually off reference; no accepted measured post-render
+        identity
+      groom: R3 reduces exposed central scalp compared with R2 but has broad residual scalp-like areas and
+        inadequate sculpted curl separation; not accepted
+      ruby: visible deep red gemstone and gold oval setting; optical realism not final
+      render: 6 samples, no denoise; face comparison resizes previous 12-sample V834 render; same camera and
+        lights
+  V836:
+    source_sha256: 82ddb0880f144035a78e579b1394cc83e50670ca97a4bf564b15bb0e511a0095
+    native_sha256: dd540e887459b3e4ba16534a0ed4b0257381ac3a06fd83800c14975934987dc9
+    geometry_audit: V836_execution_audit.json
+    learned_models_executed: false
+    new_image_calibrated: false
+    release_allowed: false
+    audit_sha256: 987e09a3ad700407ef6943784720d1b5ab72a4e73f21272eb301c9651588de62
+    actual_three_views: Ariadne_V836_R2_three_views.png
+    appearance_comparison: Ariadne_V836_R2_reference_comparison.png
+    accepted_depth_iterations: 2
+    garment_trials: 5
+    accepted_garment_field_gain: 0.25
+    color_trials: 2
+  V838_R5:
+    audit: V838_R5_Couture_Audit.json
+    glb:
+      bytes: 1292479228
+      sha256: 3a47c42d99a290d51c050742a0456675774c3e729c24f7f13000ee4a7817ff4e
+      meshes: 298
+      vertices: 33272055
+      triangles: 66109900
+      primitives: 768
+      skins: 1
+      animations: 0
+      required_extensions: []
+      all_buffer_ranges_indices_finite_values_checked: true
+      full_scene_reimport: false
+    limitations:
+    - V836 R2 retained because V837 pose not validated
+    - Reference contour trace and OpenCV distance fields prepared; no quantified multi-view convergence; analytic
+      smoothed envelope and visual review used for accepted panels
+    - Shoulder chiffon rejected; existing shoulder straps retained
+    - No dynamic cloth or hair animation; static GLB; no full model reimport
+    - Hair material approximated for GLB; optical equivalence not established
+    - Original image-based textile maps restored in native; GLB image export count 12; exact texture equivalence
+      not independently validated
+    release_allowed: false
+  V839_R7:
+    native:
+      file: V839_R7_POSE_COUTURE_NOT_FINAL.blend
+      bytes: 262696753
+      sha256: ad1940ee1bf3fdfc7078459d799c755df32e67d692be18f21835a3fab6f834cc
+    glb:
+      file: Ariadne_V839_R7_Pose_Ivory_Couture_NOT_FINAL.glb
+      bytes: 1327118448
+      sha256: 9830764e5adda448af8f0dc9e4cd9a5b84662c40942bc949a46202f3c256763d
+      required_extensions: []
+      mesh_objects: 308
+      vertex_count: 34236819
+      triangle_count: 68029536
+      primitive_count: 792
+      skin_count: 1
+      animations: 0
+      images:
+      - name: Skin_MicroNormal_4K
+        size:
+        - 4096
+        - 4096
+        mime: image/png
+      - name: Skin_BaseColor_4K
+        size:
+        - 4096
+        - 4096
+        mime: image/png
+      - name: Skin_RoughnessMetallic_4K
+        size:
+        - 4096
+        - 4096
+        mime: image/png
+      - name: skirt_normal
+        size:
+        - 2048
+        - 2048
+        mime: image/png
+      - name: skirt_base_V811_ivory
+        size:
+        - 2048
+        - 2048
+        mime: image/png
+      - name: skirt_orm_v738
+        size:
+        - 2048
+        - 2048
+        mime: image/png
+      - name: corset_normal
+        size:
+        - 2048
+        - 2048
+        mime: image/png
+      - name: corset_base_V811_ivory
+        size:
+        - 2048
+        - 2048
+        mime: image/png
+      - name: corset_orm_v738
+        size:
+        - 2048
+        - 2048
+        mime: image/png
+      - name: ribbon_normal
+        size:
+        - 2048
+        - 2048
+        mime: image/png
+      - name: ribbon_base_V811_ivory
+        size:
+        - 2048
+        - 2048
+        mime: image/png
+      - name: ribbon_orm_v738
+        size:
+        - 2048
+        - 2048
+        mime: image/png
+      checks: header, buffer ranges, finite values, indices, joint bounds, embedded image decoding passed
+      full_viewer_readback: false
+    audit: V839_R7_execution_audit.json
+    actual_ball_skin_intersection: 0
+    near_ball_8mm_vertices: 119
+    hair_added: 2158
+    no_final_release: true
+    limitations:
+    - No full left-over-right ankle crossover; larger movements rejected due to leg or fabric intersections.
+    - Gold shoe forefoot pads and heels are real support pieces; full curved arch sole and three toe straps
+      not accepted.
+    - New gold filament is static, front-facing K/S design, not full validated wrap around body or animated
+      attachment.
+    - Hair strands retain original sample density but exported static PBR tubes are not equivalent to native
+      scattering; shared dynamic groom skin not implemented.
+    - Waist and transparent textile art not corrected in this pose cycle; no hair sweep animation or dynamic
+      cloth validation.
+    - Whole GLB viewer readback pending; core import and exact full-file streaming validation passed.
+    - No Google Drive upload in this turn.
+  V841_R2:
+    native:
+      file: V841_R2_STATIC_NOT_FINAL.blend
+      bytes: 263788862
+      sha256: 925032a5b50ebafea1788b7f1bb99f3db4fe209d12c01396cf8ee7b3a51498a8
+    glb:
+      file: Ariadne_V841_R2_Ivory_Couture_NOT_FINAL.glb
+      bytes: 1345811276
+      sha256: 4f4b69bd8a5e5b90d91310599de3ccd39f27f3a1d32c462a888b3aba8d9b8cd9
+      vertex_count: 34756587
+      required_extensions: []
+      animations: 0
+      full_viewer_readback: false
+    audit_file: V841_R2_execution_audit.json
+    audit_sha256: ac1da2d07caf7f0aa7d670da06cdff69103b39d669b96871b0c152da7f9b1657
+    limitations:
+    - No full independent viewer readback of the 1.346 GB GLB.
+    - 'Static candidate: no animation or shared dynamic hair skin exported.'
+    - Further finger flex rejected due to actual sphere intersections.
+    - All proposed crossed-leg IK targets unreachable; retained prior stance.
+    - Corset compensation is pose-specific, not a dynamic cloth solution.
+    - Hair clearance is centerline against skin only; art acceptance not complete.
+    release_allowed: false
+  V842_R5_visual_lod:
+    native_sha256: ebbde8084671e1c7f0e98ba6d19e41d544fc66432e53fa13e3464b56ba5b18f3
+    view_lod_sha256: c8dae6de30f036b9a7113cec3c8e05bc417bb90e7308573baa15783408a4c424
+    strand_count: 54332
+    full_native_strand_count: 103142
+    reader_passed: true
+    native_comparison: *id001
+    full_viewer_render_passed: false
+    dynamic_approved: false
