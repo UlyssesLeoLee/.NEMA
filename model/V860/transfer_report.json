@@ -1,0 +1,12 @@
+{
+  "source_lod": "/mnt/data/V850/V842_R5_GROOM_LOD.blend",
+  "output": "/mnt/data/V860/V860_face_calibrated_GROOM_LOD_NOT_FINAL.blend",
+  "topology_vertices": 20875,
+  "shape_keys_updated": 38,
+  "max_basis_error_m": 0.0,
+  "mean_basis_error_m": 0.0,
+  "p99_basis_error_m": 0.0,
+  "max_transferred_delta_mm": 9.002242503737643,
+  "changed_vertices": 6217,
+  "native_master_source_untouched": true
+}
