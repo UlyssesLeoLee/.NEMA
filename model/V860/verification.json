@@ -1,0 +1,18 @@
+{
+  "views": {
+    "front": {
+      "stable": 75,
+      "before_rms": 19.092943722747417,
+      "after_rms": 18.53666425279968,
+      "accepted": true
+    },
+    "side": {
+      "stable": 23,
+      "before_rms": 43.427802405131324,
+      "after_rms": 42.50251746551955,
+      "accepted": true
+    }
+  },
+  "scope": "tracked coarse 2D landmarks, not identity or fine-art acceptance",
+  "release_allowed": false
+}
