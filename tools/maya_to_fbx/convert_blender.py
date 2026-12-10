@@ -142,8 +142,11 @@ def main():
         experimental_rig=False,
     )
 
-    stats = scene_builder.build(
-        str(source), options, report=log, parse=lambda _path: parsed
+    # Call the builder core directly: the public wrapper uses a UI progress
+    # manager that is not guaranteed to exist in Blender background mode.
+    stats = scene_builder._build(
+        str(source), options, log, lambda _percent: None,
+        parse=lambda _path: parsed
     )
     scene = bpy.context.scene
 
