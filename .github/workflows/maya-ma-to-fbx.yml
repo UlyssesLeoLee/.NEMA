@@ -1,0 +1,105 @@
+name: Maya ASCII to FBX
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "Temporary HTTPS direct-download URL for the Maya .ma file"
+        required: true
+        type: string
+      expected_sha256:
+        description: "Optional SHA-256 of the downloaded source bytes"
+        required: false
+        type: string
+      source_filename:
+        description: "Source filename for the output label"
+        required: false
+        default: "Complete0707.ma"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maya-ma-to-fbx
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    name: Import Maya scene and export FBX
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout .NEMA
+        uses: actions/checkout@v4
+
+      - name: Mask source URL
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+        run: echo "::add-mask::$SOURCE_URL"
+
+      - name: Download and validate source
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+          SOURCE_FILENAME: ${{ inputs.source_filename }}
+        run: |
+          mkdir -p out
+          python tools/maya_to_fbx/download_source.py \
+            --url "$SOURCE_URL" \
+            --output "$RUNNER_TEMP/source.ma" \
+            --sha256 "$EXPECTED_SHA256" \
+            --filename "$SOURCE_FILENAME"
+
+      - name: Install Blender 4.5.3 LTS
+        run: |
+          curl --fail --location --retry 3 \
+            https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz \
+            --output "$RUNNER_TEMP/blender.tar.xz"
+          tar -xJf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/blender-4.5.3-linux-x64" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/blender-4.5.3-linux-x64/blender" --version
+
+      - name: Fetch pinned Maya Scene IO importer
+        run: |
+          git clone https://github.com/MenuuTUX/maya-scene-io.git "$RUNNER_TEMP/maya-scene-io"
+          git -C "$RUNNER_TEMP/maya-scene-io" checkout 076671765ae70e732017dfc44fd2715bbef101ab
+
+      - name: Convert MA to FBX
+        run: |
+          set -o pipefail
+          blender --background --factory-startup \
+            --python tools/maya_to_fbx/convert_blender.py -- \
+            --source "$RUNNER_TEMP/source.ma" \
+            --addon-root "$RUNNER_TEMP/maya-scene-io" \
+            --output "$GITHUB_WORKSPACE/out/Complete0707.fbx" \
+            --report "$GITHUB_WORKSPACE/out/conversion_report.json" \
+            2>&1 | tee "$GITHUB_WORKSPACE/out/conversion.log"
+
+      - name: Read FBX back in a clean Blender process
+        run: |
+          set -o pipefail
+          blender --background --factory-startup \
+            --python tools/maya_to_fbx/verify_fbx.py -- \
+            --fbx "$GITHUB_WORKSPACE/out/Complete0707.fbx" \
+            --conversion-report "$GITHUB_WORKSPACE/out/conversion_report.json" \
+            --report "$GITHUB_WORKSPACE/out/fbx_readback.json" \
+            2>&1 | tee "$GITHUB_WORKSPACE/out/readback.log"
+
+      - name: Publish one-day FBX artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Complete0707-FBX
+          path: |
+            out/Complete0707.fbx
+            out/conversion_report.json
+            out/fbx_readback.json
+            out/conversion.log
+            out/readback.log
+          if-no-files-found: warn
+          retention-days: 1
+
+      - name: Remove source from runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/source.ma" "$RUNNER_TEMP/blender.tar.xz"
