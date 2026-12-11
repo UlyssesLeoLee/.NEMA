@@ -105,9 +105,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     const idx = g.getIndex();
     const img = map?.image;
     if (!idx || !uv || !img || p.count !== 99099) return;
-    const cols = 272, rows = Math.floor(p.count / cols);
-    // This asset has a final partial grid row; only process the intact top rows.
-    if (Math.abs(p.getY(0) - 3.147826) > 0.001 || Math.abs(p.getX(cols) - p.getX(0)) > 0.001) return;
+    const cols = 273, rows = p.count / cols;
+    // 273 × 363 source grid, including its final narrow column.
+    if (!Number.isInteger(rows) || Math.abs(p.getY(0) - 3.147826) > 0.001 || Math.abs(p.getX(cols) - p.getX(0)) > 0.001) return;
     const canvas = document.createElement('canvas');
     canvas.width = img.width; canvas.height = img.height;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
