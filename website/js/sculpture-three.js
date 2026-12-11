@@ -245,7 +245,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     }
   }
   const safeFrame = 0.82; // Expand the overall framing to reveal the full crown.
-  const topBias = 1.16;   // Give the crown additional unrestricted headroom.
+  const topBias = 5.80;   // Expand the upper display range to 5x the previous setting.
   const bottomBias = 0.92;
   host.dataset.safeFrame = String(safeFrame);
   let lastSize = '';
