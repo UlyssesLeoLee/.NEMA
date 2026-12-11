@@ -1,0 +1,189 @@
+name: V868 private-source portable Blender runtime
+on:
+  push:
+    branches: [ariadne/v868-wrist-opencv]
+    paths: ['.github/workflows/ariadne-v868-runtime.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Download and verify official Blender
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o blender.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  blender.tar.xz' | sha256sum -c -
+          mkdir -p extracted
+          tar -xJf blender.tar.xz -C extracted --strip-components=1
+          extracted/blender -b -t 2 --factory-startup --python-exit-code 1 --python-expr "import bpy; assert bpy.app.version == (4,5,3); print(bpy.app.version_string)"
+          mkdir -p chunks
+          split -b 46M -d -a 2 blender.tar.xz chunks/part-
+          sha256sum chunks/part-* > chunks/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v868-blender453-checksums
+          path: chunks/SHA256SUMS
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-00') != '' }}
+        with:
+          name: v868-blender453-part-00
+          path: chunks/part-00
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-01') != '' }}
+        with:
+          name: v868-blender453-part-01
+          path: chunks/part-01
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-02') != '' }}
+        with:
+          name: v868-blender453-part-02
+          path: chunks/part-02
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-03') != '' }}
+        with:
+          name: v868-blender453-part-03
+          path: chunks/part-03
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-04') != '' }}
+        with:
+          name: v868-blender453-part-04
+          path: chunks/part-04
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-05') != '' }}
+        with:
+          name: v868-blender453-part-05
+          path: chunks/part-05
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-06') != '' }}
+        with:
+          name: v868-blender453-part-06
+          path: chunks/part-06
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-07') != '' }}
+        with:
+          name: v868-blender453-part-07
+          path: chunks/part-07
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-08') != '' }}
+        with:
+          name: v868-blender453-part-08
+          path: chunks/part-08
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-09') != '' }}
+        with:
+          name: v868-blender453-part-09
+          path: chunks/part-09
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-10') != '' }}
+        with:
+          name: v868-blender453-part-10
+          path: chunks/part-10
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-11') != '' }}
+        with:
+          name: v868-blender453-part-11
+          path: chunks/part-11
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-12') != '' }}
+        with:
+          name: v868-blender453-part-12
+          path: chunks/part-12
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-13') != '' }}
+        with:
+          name: v868-blender453-part-13
+          path: chunks/part-13
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-14') != '' }}
+        with:
+          name: v868-blender453-part-14
+          path: chunks/part-14
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-15') != '' }}
+        with:
+          name: v868-blender453-part-15
+          path: chunks/part-15
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-16') != '' }}
+        with:
+          name: v868-blender453-part-16
+          path: chunks/part-16
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-17') != '' }}
+        with:
+          name: v868-blender453-part-17
+          path: chunks/part-17
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-18') != '' }}
+        with:
+          name: v868-blender453-part-18
+          path: chunks/part-18
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('chunks/part-19') != '' }}
+        with:
+          name: v868-blender453-part-19
+          path: chunks/part-19
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
