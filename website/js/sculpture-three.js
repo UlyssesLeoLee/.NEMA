@@ -115,39 +115,67 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     const ctx=c.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(img,0,0);
     const pix=ctx.getImageData(0,0,c.width,c.height).data;
-    const fg=(u,v)=>{
+    // Recover the connected source silhouette, including dark hair.
+    const pixel=(u,v)=>{
       const x=Math.max(0,Math.min(c.width-1,Math.round(u*(c.width-1))));
       const y=Math.max(0,Math.min(c.height-1,Math.round((1-v)*(c.height-1))));
-      const i=(y*c.width+x)*4;
-      return pix[i+3]>100 && pix[i]>30 && pix[i]>pix[i+2]*0.95;
+      return (y*c.width+x)*4;
     };
-    // The map is vertically inverted with repeat.y=-1 and offset.y=1; sample the same final image row.
+    let transparent=0;
+    const bg=[];
+    for(let x=0;x<c.width;x++){
+      if(pix[x*4+3]<32)transparent++;
+      if(x%Math.max(1,Math.floor(c.width/32))===0)bg.push([pix[x*4],pix[x*4+1],pix[x*4+2]]);
+    }
+    const alphaMask=transparent>c.width*0.15;
+    const fg=(u,v)=>{
+      const i=pixel(u,v);
+      if(alphaMask)return pix[i+3]>16;
+      return pix[i+3]>16 && Math.min(...bg.map(b=>Math.hypot(pix[i]-b[0],pix[i+1]-b[1],pix[i+2]-b[2])))>12;
+    };
     const key=(a,b,c)=>[a,b,c].sort((x,y)=>x-y).join(':');
     const known=new Set();
-    for(let i=0;i<out.length;i+=3) known.add(key(out[i],out[i+1],out[i+2]));
-    let added=0, top=first;
-    // Include the seam and classify triangle centroids independently, including
-    // the first nonempty silhouette row. Do not require both rows to be occupied.
-    for(let row=0;row<Math.min(first+2,rows-1);row++){
-      for(let col=0;col<cols-1;col++){
-        const a=row*cols+col,b=a+cols,c=b+1,d=a+1;
-        for(const tri of [[a,b,c],[a,c,d]]){
-          const u=tri.reduce((s,i)=>s+uv.getX(i),0)/3;
-          const v=tri.reduce((s,i)=>s+uv.getY(i),0)/3;
-          const k=key(...tri);
-          if(known.has(k)||!fg(u,v))continue;
-          out.push(...tri);known.add(k);added++;top=Math.min(top,row);
-          for(const i of tri){
-            if(used.has(i))continue;
-            const rr=Math.floor(i/cols),cc=i%cols;
-            const seam=Math.min(rows-1,first+2)*cols+cc;
-            const depth=Math.max(0,p.getZ(seam));
-            p.setZ(i,Math.max(0.015,depth*Math.max(0.12,1-(first-rr)/12)));
-            used.add(i);
-          }
-        }
+    for(let i=0;i<out.length;i+=3)known.add(key(out[i],out[i+1],out[i+2]));
+    const candidates=[],byVertex=new Map();
+    for(let row=0;row<Math.min(first+2,rows-1);row++)for(let col=0;col<cols-1;col++){
+      const a=row*cols+col,b=a+cols,c=b+1,d=a+1;
+      for(const tri of [[a,b,c],[a,c,d]]){
+        if(known.has(key(...tri)))continue;
+        if(!fg(tri.reduce((s,i)=>s+uv.getX(i),0)/3,tri.reduce((s,i)=>s+uv.getY(i),0)/3))continue;
+        const id=candidates.push({tri,row})-1;
+        for(const i of tri){if(!byVertex.has(i))byVertex.set(i,[]);byVertex.get(i).push(id);}
       }
     }
+    const queue=[],reached=new Set();
+    for(let id=0;id<candidates.length;id++)if(candidates[id].tri.some(i=>used.has(i))){queue.push(id);reached.add(id);}
+    for(let q=0;q<queue.length;q++)for(const i of candidates[queue[q]].tri)for(const id of byVertex.get(i)||[]){
+      if(!reached.has(id)){reached.add(id);queue.push(id);}
+    }
+    const originalUsed=new Set(used);
+    const originalZ=new Float32Array(p.count);
+    for(let i=0;i<p.count;i++)originalZ[i]=p.getZ(i);
+    const winding=([a,b,c])=>(p.getX(b)-p.getX(a))*(p.getY(c)-p.getY(a))-(p.getY(b)-p.getY(a))*(p.getX(c)-p.getX(a));
+    const sign=Math.sign(winding(out.slice(0,3)))||1;
+    let added=0,top=first;
+    for(const id of queue){
+      const {tri,row}=candidates[id];
+      out.push(...(Math.sign(winding(tri))===sign?tri:[tri[0],tri[2],tri[1]]));
+      added++;top=Math.min(top,row);
+      for(const i of tri){
+        if(used.has(i))continue;
+        const rr=Math.floor(i/cols),cc=i%cols;
+        let best=Infinity,depth=0;
+        for(let y=first;y<Math.min(rows,first+9);y++)for(let x=Math.max(0,cc-8);x<=Math.min(cols-1,cc+8);x++){
+          const j=y*cols+x;
+          if(!originalUsed.has(j)||originalZ[j]<=0)continue;
+          const dist=(y-rr)**2+(x-cc)**2;
+          if(dist<best){best=dist;depth=originalZ[j];}
+        }
+        p.setZ(i,Math.max(0.008,depth*Math.max(0.12,1-(first-rr)/Math.max(12,first+1))));
+        used.add(i);
+      }
+    }
+    host.dataset.crownMask=alphaMask?'source-alpha':'border-color-connected';
     if(added){p.needsUpdate=true;g.setIndex(out);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();}
     host.dataset.crownRestoredTriangles=String(added);
     host.dataset.crownTopRow=String(top);
@@ -177,6 +205,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         map: origMap || null,
         gradientMap: toonRamp,
         side: THREE.DoubleSide,
+        transparent: o.material?.transparent ?? true,
+        alphaTest: 0.02,
         color: 0xffffff
       });
     }
@@ -230,7 +260,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   // Fit the actual GLB rather than relying solely on a fixed frustum.
   hero.updateWorldMatrix(true, true);
   camera.updateMatrixWorld(true);
-  const statueBounds = new THREE.Box3().setFromObject(hero);
+  const statueBounds = new THREE.Box3();
+  hero.traverseVisible(o => {
+    if (!o.isMesh) return;
+    const p = o.geometry.getAttribute('position'), idx = o.geometry.getIndex();
+    const v = new THREE.Vector3();
+    for (let k=0;k<(idx ? idx.count : p.count);k++) {
+      v.fromBufferAttribute(p, idx ? idx.getX(k) : k).applyMatrix4(o.matrixWorld);
+      statueBounds.expandByPoint(v);
+    }
+  });
   const corner = new THREE.Vector3();
   let minViewX = Infinity, maxViewX = -Infinity;
   let minViewY = Infinity, maxViewY = -Infinity;
@@ -265,8 +304,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       statueHalfHeight / safeFrame, statueHalfWidth / (safeFrame * aspect));
     camera.left = -baseSize * aspect;
     camera.right = baseSize * aspect;
-    camera.top = baseSize;
-    camera.bottom = -baseSize;
+    const margin = baseSize * (1-safeFrame);
+    const low = maxViewY + margin - baseSize;
+    const high = minViewY - margin + baseSize;
+    const shift = low <= high ? Math.max(low, Math.min(0, high)) : (minViewY+maxViewY)/2;
+    camera.top = baseSize + shift;
+    camera.bottom = -baseSize + shift;
+    host.dataset.crownHeadroom = String(camera.top-maxViewY);
     camera.updateProjectionMatrix();
   }
   resize();
