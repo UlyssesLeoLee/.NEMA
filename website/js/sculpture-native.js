@@ -214,22 +214,23 @@ function drawAstrolabe(now){
   ctx.restore(); // restore dpr scale
 }
 
-let visible=true;
+let visible=true, stopped=false, raf=0;
 const obs=new IntersectionObserver(es=>{visible=es[0].isIntersecting;motion?.setVisible(visible);});
 obs.observe(stage);
 
 function frame(now){
-  requestAnimationFrame(frame);
+  if(stopped)return;
+  raf=requestAnimationFrame(frame);
   if(!visible)return;
   drawAstrolabe(now);
 }
-requestAnimationFrame(frame);
+raf=requestAnimationFrame(frame);
 
 // Pointer interaction disabled for fixed frontal view
 
 // Unified Public API matching all contract expectations
 window.NEMA_STATUE={
-  ready:true,
+  ready:false,
   mode:'sacred-astrolabe',
   turn(y){
     dragOffset=0;
@@ -244,10 +245,10 @@ window.NEMA_STATUE={
     return canvas.toDataURL('image/png');
   },
   get angle(){return 0;},
-  stop(){obs.disconnect();}
+  stop(){stopped=true;cancelAnimationFrame(raf);obs.disconnect();canvas.remove();}
 };
 
 stage.classList.add('is-live');
 if(state)state.textContent='克里特神圣星盘迷宫 · 阿里阿德涅之线 · 运转中';
-window.dispatchEvent(new Event('nema-statue-ready'));
+// Loading only: the Three.js first frame signals readiness.
 })();
