@@ -55,12 +55,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
   // Stop 2D canvas fallback if running
   const priorStatue = window.NEMA_STATUE;
-  if (priorStatue && priorStatue.stop) priorStatue.stop();
+  // Keep the original maze visible until a complete GLB frame is rendered.
 
   renderer.domElement.className = 'sculpture-canvas three is-cel-3d';
   renderer.domElement.setAttribute('aria-label', '3D 阿里阿德涅克里特浮雕雕塑 · 古希腊美漫三渲二交互场景');
-  stage.replaceChildren(renderer.domElement);
-  host.classList.add('is-live', 'is-three');
+  // Canvas remains detached until the first successful render.
 
   // 3. Dramatic Greek Comic Lighting (美漫戏剧光照)
   // Warm Apollo Key Light
@@ -320,6 +319,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   if (label) {
     label.textContent = 'Three.js 3D 美漫三渲二 · 阿里阿德涅 · ' + (motion?.status || '神殿光影流转中');
   }
+  renderer.render(scene, camera);
+  priorStatue?.stop?.();
+  stage.replaceChildren(renderer.domElement);
+  host.classList.add('is-live', 'is-three');
   window.dispatchEvent(new Event('nema-statue-ready'));
 
   // 13. Render Animation Loop: Dynamic 3D Lighting & Celestial Motion
