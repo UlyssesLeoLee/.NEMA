@@ -100,70 +100,58 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   // Restore the omitted crown silhouette in the existing relief grid.
   // The source texture contains the full head; the GLB index buffer stops at y=2.9565.
   function restoreCrown(mesh, map) {
-    const g = mesh.geometry, p = g.getAttribute('position'), uv = g.getAttribute('uv');
-    const idx = g.getIndex();
-    const img = map?.image;
-    if (!idx || !uv || !img || p.count !== 99099) return;
-    const cols = 273, rows = p.count / cols;
-    // 273 × 363 source grid, including its final narrow column.
-    if (!Number.isInteger(rows) || Math.abs(p.getY(0) - 3.147826) > 0.001 || Math.abs(p.getX(cols) - p.getX(0)) > 0.001) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = img.width; canvas.height = img.height;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return;
-    ctx.drawImage(img, 0, 0);
-    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    // Recover a continuous silhouette from the warm sculpture against the blue source.
-    // The first eleven grid rows have no indexed faces and zero relief depth.
-    function foreground(u, v) {
-      const x = Math.max(0, Math.min(canvas.width - 1, Math.round(u * (canvas.width - 1))));
-      const y = Math.max(0, Math.min(canvas.height - 1, Math.round((1-v) * (canvas.height - 1))));
-      const i = (y * canvas.width + x) * 4;
-      return pixels[i+3] > 100 && pixels[i] > 30 && pixels[i] > pixels[i+2] * 0.95;
-    }
-    const out = Array.from(idx.array);
-    const used = new Set(out);
-    const triangleKey = (a,b,c) => [a,b,c].sort((x,y)=>x-y).join(':');
-    const existing = new Set();
-    for (let i=0;i<out.length;i+=3) existing.add(triangleKey(out[i],out[i+1],out[i+2]));
-    const ranges = [];
-    for (let row=0;row<=12;row++) {
-      let lo=cols, hi=-1;
-      for (let col=0;col<cols;col++) {
-        const i=row*cols+col, u=uv.getX(i), v=uv.getY(i);
-        if (u>=0.38 && u<=0.60 && foreground(u,v)) {lo=Math.min(lo,col);hi=Math.max(hi,col);}
-      }
-      ranges.push([lo,hi]);
-    }
-    let restored=0;
-    for (let row=0;row<11;row++) {
-      const [lo,hi]=ranges[row], [nextLo,nextHi]=ranges[row+1];
-      if (hi<lo || nextHi<nextLo) continue;
-      for (let col=Math.max(0,Math.min(lo,nextLo)-1);col<Math.min(cols-1,Math.max(hi,nextHi)+1);col++) {
+    const g=mesh.geometry, p=g.getAttribute('position'), uv=g.getAttribute('uv'), idx=g.getIndex();
+    const img=map?.image;
+    host.dataset.crownRepairStatus='checking';
+    if (!idx || !uv || !img) throw Error('Missing relief inputs');
+    let cols=1;
+    while(cols<p.count && Math.abs(p.getY(cols)-p.getY(0))<1e-5) cols++;
+    const rows=p.count/cols;
+    if(!Number.isInteger(rows)||cols<3) throw Error('Not a rectangular relief grid');
+    const out=Array.from(idx.array), used=new Set(out);
+    let first=rows;
+    for(const i of out) first=Math.min(first,Math.floor(i/cols));
+    const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(img,0,0);
+    const pix=ctx.getImageData(0,0,c.width,c.height).data;
+    const fg=(u,v)=>{
+      const x=Math.max(0,Math.min(c.width-1,Math.round(u*(c.width-1))));
+      const y=Math.max(0,Math.min(c.height-1,Math.round((1-v)*(c.height-1))));
+      const i=(y*c.width+x)*4;
+      return pix[i+3]>100 && pix[i]>30 && pix[i]>pix[i+2]*0.95;
+    };
+    const key=(a,b,c)=>[a,b,c].sort((x,y)=>x-y).join(':');
+    const known=new Set();
+    for(let i=0;i<out.length;i+=3) known.add(key(out[i],out[i+1],out[i+2]));
+    let added=0, top=first;
+    // Include the seam and classify triangle centroids independently, including
+    // the first nonempty silhouette row. Do not require both rows to be occupied.
+    for(let row=0;row<Math.min(first+2,rows-1);row++){
+      for(let col=0;col<cols-1;col++){
         const a=row*cols+col,b=a+cols,c=b+1,d=a+1;
-        for (const tri of [[a,b,c],[a,c,d]]) {
-          const u=tri.reduce((v,i)=>v+uv.getX(i),0)/3;
-          const v=tri.reduce((v,i)=>v+uv.getY(i),0)/3;
-          const key=triangleKey(...tri);
-          if (!existing.has(key) && foreground(u,v)) {
-            out.push(...tri);existing.add(key);restored++;
-            for (const i of tri) {
-              const rr=Math.floor(i/cols), cc=i%cols;
-              if (rr>=11 || used.has(i)) continue;
-              // Build relief depth rather than restoring a flat, unlit patch.
-              const depth=Math.max(0,p.getZ(12*cols+cc));
-              const taper=Math.min(1,Math.max(0.12,(rr-4)/7));
-              p.setZ(i,Math.max(0.015,depth*taper*0.65));
-            }
+        for(const tri of [[a,b,c],[a,c,d]]){
+          const u=tri.reduce((s,i)=>s+uv.getX(i),0)/3;
+          const v=tri.reduce((s,i)=>s+uv.getY(i),0)/3;
+          const k=key(...tri);
+          if(u<0.38||u>0.60||known.has(k)||!fg(u,v))continue;
+          out.push(...tri);known.add(k);added++;top=Math.min(top,row);
+          for(const i of tri){
+            if(used.has(i))continue;
+            const rr=Math.floor(i/cols),cc=i%cols;
+            const seam=Math.min(rows-1,first+2)*cols+cc;
+            const depth=Math.max(0,p.getZ(seam));
+            p.setZ(i,Math.max(0.015,depth*Math.max(0.12,1-(first-rr)/12)));
+            used.add(i);
           }
         }
       }
     }
-    if (restored) {
-      p.needsUpdate=true;
-      g.setIndex(out);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
-    }
-    host.dataset.crownRestoredTriangles = String(restored);
+    if(added){p.needsUpdate=true;g.setIndex(out);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();}
+    host.dataset.crownRestoredTriangles=String(added);
+    host.dataset.crownTopRow=String(top);
+    host.dataset.crownRepairStatus=top<first?'restored':first<=5?'already-complete':'unresolved';
+    if(host.dataset.crownRepairStatus==='unresolved')console.error('Crown geometry still missing', {first,top,added});
   }
 
   // 5. Preserve the source relief and remove duplicate gold overlays.
@@ -178,7 +166,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     if (part === 'sculpture_front') {
       const origMap = o.material && o.material.map;
       if (origMap) {
-        try { restoreCrown(o, origMap); } catch (err) { console.warn('Crown silhouette repair failed:', err); }
+        try { restoreCrown(o, origMap); } catch (err) { host.dataset.crownRepairStatus='error'; console.error('Crown silhouette repair failed:', err); }
         origMap.wrapT = THREE.RepeatWrapping;
         origMap.repeat.y = -1;
         origMap.offset.y = 1;
