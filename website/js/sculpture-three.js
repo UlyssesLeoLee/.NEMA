@@ -232,18 +232,25 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   camera.updateMatrixWorld(true);
   const statueBounds = new THREE.Box3().setFromObject(hero);
   const corner = new THREE.Vector3();
-  let statueHalfWidth = 0, statueHalfHeight = 0;
+  let minViewX = Infinity, maxViewX = -Infinity;
+  let minViewY = Infinity, maxViewY = -Infinity;
   if (!statueBounds.isEmpty()) {
     for (const x of [statueBounds.min.x, statueBounds.max.x]) {
       for (const y of [statueBounds.min.y, statueBounds.max.y]) {
         for (const z of [statueBounds.min.z, statueBounds.max.z]) {
           corner.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
-          statueHalfWidth = Math.max(statueHalfWidth, Math.abs(corner.x));
-          statueHalfHeight = Math.max(statueHalfHeight, Math.abs(corner.y));
+          minViewX = Math.min(minViewX, corner.x);
+          maxViewX = Math.max(maxViewX, corner.x);
+          minViewY = Math.min(minViewY, corner.y);
+          maxViewY = Math.max(maxViewY, corner.y);
         }
       }
     }
   }
+  // Fit by object dimensions, not distance from the shifted camera center.
+  // This keeps the sculpture's scale unchanged when we translate the camera for crown headroom.
+  const statueHalfWidth = Number.isFinite(minViewX) ? (maxViewX - minViewX) / 2 : 0;
+  const statueHalfHeight = Number.isFinite(minViewY) ? (maxViewY - minViewY) / 2 : 0;
   const safeFrame = 0.86; // Restore the original model scale; use camera translation for headroom.
   host.dataset.safeFrame = String(safeFrame);
   let lastSize = '';
