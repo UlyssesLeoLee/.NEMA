@@ -2,10 +2,9 @@
  * Renders the bundled ariadne-relief-3d.glb with classical Greek comic cel-shading:
  * - 3-tier stepped toon diffuse lighting (Toon ramp: shadow / midtone / full lit)
  * - Stylized sacred gold materials with high metalness, mirror specular & emissive glow
- * - Dynamic Ariadne Catmull-Rom living golden spark comet
- * - Concentric 3D astronomical armillary rings with Greek zodiac markers
- * - Floating temple stardust particle cloud
- * - Interactive OrbitControls with smooth inertia, perspective snapping & PNG export
+ * - GLB relief only: no independent decorative geometry
+ * - Source-texture crown silhouette repair and single visible golden skein
+ * - Fixed frontal framing and PNG export
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -99,7 +98,47 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   pivot.add(hero);
   scene.add(pivot);
 
-  // 5. Apply Cel-Shading Materials and Gold Stylization
+  // Restore the omitted crown silhouette in the existing relief grid.
+  // The source texture contains the full head; the GLB index buffer stops at y=2.9565.
+  function restoreCrown(mesh, map) {
+    const g = mesh.geometry, p = g.getAttribute('position'), uv = g.getAttribute('uv');
+    const idx = g.getIndex();
+    const img = map?.image;
+    if (!idx || !uv || !img || p.count !== 99099) return;
+    const cols = 272, rows = Math.floor(p.count / cols);
+    // This asset has a final partial grid row; only process the intact top rows.
+    if (Math.abs(p.getY(0) - 3.147826) > 0.001 || Math.abs(p.getX(cols) - p.getX(0)) > 0.001) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width; canvas.height = img.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    function foreground(u, v) {
+      const x = Math.max(0, Math.min(canvas.width - 1, Math.round(u * (canvas.width - 1))));
+      const y = Math.max(0, Math.min(canvas.height - 1, Math.round((1 - v) * (canvas.height - 1))));
+      const i = (y * canvas.width + x) * 4;
+      // Warm marble/gold against the original cool blue background.
+      return pixels[i+3] > 100 && pixels[i] > 40 && pixels[i] > pixels[i+2] * 1.12;
+    }
+    const out = Array.from(idx.array);
+    let restored = 0;
+    for (let row = 0; row < Math.min(rows - 1, 12); row++) {
+      for (let col = 1; col < cols - 1; col++) {
+        const a = row * cols + col, b = a + cols, c = b + 1, d = a + 1;
+        if (p.getY(a) <= 2.9566 || p.getY(b) < 2.9564 || uv.getX(a) < 0.38 || uv.getX(d) > 0.62) continue;
+        for (const tri of [[a,b,c],[a,c,d]]) {
+          const u = tri.reduce((v,i) => v + uv.getX(i),0) / 3;
+          const v = tri.reduce((v,i) => v + uv.getY(i),0) / 3;
+          if (foreground(u,v)) { out.push(...tri); restored++; }
+        }
+      }
+    }
+    if (restored) { g.setIndex(out); g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); }
+    host.dataset.crownRestoredTriangles = String(restored);
+  }
+
+  // 5. Preserve the source relief and remove duplicate gold overlays.
   hero.traverse(o => {
     if (!o.isMesh) return;
     if (o.geometry) {
@@ -107,10 +146,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     }
     const part = o.name || '';
 
-    // A. Front Relief Sculpt: Comic Toon Material with Step-Lighting
+    // A. Front relief: keep the original painted gold ball/thread and restore the crown.
     if (part === 'sculpture_front') {
       const origMap = o.material && o.material.map;
       if (origMap) {
+        try { restoreCrown(o, origMap); } catch (err) { console.warn('Crown silhouette repair failed:', err); }
         origMap.wrapT = THREE.RepeatWrapping;
         origMap.repeat.y = -1;
         origMap.offset.y = 1;
@@ -129,125 +169,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         gradientMap: toonRamp
       });
     }
-    // C. Golden Orb, Golden Thread & Coils: Lustrous Sacred Gold
+    // The baked front relief already includes the held ball and its thread.
+    // Separate sphere, skeins and thread duplicate that image and obscure the fingers.
     else if (part === 'gold_orb' || part === 'gold_thread' || part.startsWith('skein_')) {
-      o.material = new THREE.MeshStandardMaterial({
-        color: 0xf5cf62,
-        roughness: 0.18,
-        metalness: 0.95,
-        emissive: 0xd4af37,
-        emissiveIntensity: 0.36
-      });
+      o.visible = false;
     }
   });
-
-  // 6. Concentric 3D Astronomical Armillary Rings (神圣天球浑天仪 3D 动态环带)
-  const armillary = new THREE.Group();
-  pivot.add(armillary);
-
-  const ringGoldMat = new THREE.MeshStandardMaterial({
-    color: 0xe6bd48,
-    roughness: 0.25,
-    metalness: 0.85,
-    emissive: 0x94721a,
-    emissiveIntensity: 0.22
-  });
-
-  // Outer Zodiac Ring (tilted at 23.5° celestial obliquity)
-  const outerRingGeom = new THREE.TorusGeometry(3.32, 0.018, 16, 120);
-  const outerRing = new THREE.Mesh(outerRingGeom, ringGoldMat);
-  outerRing.rotation.x = 0.41; // 23.5 degrees
-  armillary.add(outerRing);
-
-  // 12 Greek Zodiac / Cardinal Astrolabe Markers along the outer ring
-  const markerGeom = new THREE.OctahedronGeometry(0.048, 0);
-  const markerMat = new THREE.MeshBasicMaterial({ color: 0xfff0ad });
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2;
-    const marker = new THREE.Mesh(markerGeom, markerMat);
-    marker.position.set(Math.cos(angle) * 3.32, Math.sin(angle) * 3.32, 0);
-    outerRing.add(marker);
-  }
-
-  // Equator Ring (elegantly inclined to form an astronomical armillary ellipse)
-  const equatorRingGeom = new THREE.TorusGeometry(3.14, 0.012, 12, 96);
-  const equatorRing = new THREE.Mesh(equatorRingGeom, ringGoldMat);
-  equatorRing.rotation.set(Math.PI * 0.42, 0, 0.22);
-  armillary.add(equatorRing);
-
-  // Meridian Ring (inclined armillary coordinate ring)
-  const meridianRingGeom = new THREE.TorusGeometry(3.22, 0.012, 12, 96);
-  const meridianRing = new THREE.Mesh(meridianRingGeom, ringGoldMat);
-  meridianRing.rotation.set(0.18, Math.PI * 0.38, 0);
-  armillary.add(meridianRing);
-
-  // 7. Animated Ariadne Catmull-Rom Golden Thread Spark (灵动流光彗尾)
-  const threadWaypoints = [
-    [-0.65, -2.42, 0.85],
-    [-1.25, -1.90, 0.85],
-    [-0.80, -1.10, 0.78],
-    [ 0.60, -0.15, 0.70],
-    [ 1.17,  1.05, 0.74],
-    [ 1.15,  2.43, 0.90]
-  ].map(v => new THREE.Vector3(...v));
-
-  const threadCurve = new THREE.CatmullRomCurve3(threadWaypoints);
-
-  const sparkGroup = new THREE.Group();
-  const sparkCore = new THREE.Mesh(
-    new THREE.SphereGeometry(0.056, 16, 16),
-    new THREE.MeshBasicMaterial({ color: 0xfff8d6 })
-  );
-  sparkGroup.add(sparkCore);
-
-  const sparkHalo = new THREE.Mesh(
-    new THREE.TorusGeometry(0.095, 0.014, 12, 32),
-    new THREE.MeshBasicMaterial({ color: 0xf5cf62 })
-  );
-  sparkHalo.rotation.x = Math.PI * 0.35;
-  sparkGroup.add(sparkHalo);
-
-  // Living Comet Point Light: physically illuminates drapery & orb as it passes in 3D
-  const cometLight = new THREE.PointLight(0xffdf78, 2.2, 4.2, 1.3);
-  sparkGroup.add(cometLight);
-
-  // 3 trailing comet sparks
-  const tailSparks = [];
-  for (let i = 0; i < 3; i++) {
-    const s = new THREE.Mesh(
-      new THREE.SphereGeometry(0.034 - i * 0.007, 12, 12),
-      new THREE.MeshBasicMaterial({ color: 0xf0c74b, transparent: true, opacity: 0.8 - i * 0.24 })
-    );
-    scene.add(s);
-    tailSparks.push(s);
-  }
-  scene.add(sparkGroup);
-
-  // 8. Floating Temple Stardust Particles (神庙浮游金尘粒子)
-  const particleCount = 80;
-  const particlePositions = new Float32Array(particleCount * 3);
-  const particlePhases = new Float32Array(particleCount);
-
-  for (let i = 0; i < particleCount; i++) {
-    const radius = 1.2 + Math.random() * 2.3;
-    const theta = Math.random() * Math.PI * 2;
-    const y = (Math.random() - 0.5) * 5.2;
-    particlePositions[i * 3 + 0] = Math.cos(theta) * radius;
-    particlePositions[i * 3 + 1] = y;
-    particlePositions[i * 3 + 2] = Math.sin(theta) * radius;
-    particlePhases[i] = Math.random() * Math.PI * 2;
-  }
-
-  const particleGeom = new THREE.BufferGeometry();
-  particleGeom.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
-  const particleMat = new THREE.PointsMaterial({
-    color: 0xf5d378,
-    size: 0.055,
-    transparent: true,
-    opacity: 0.75
-  });
-  const stardust = new THREE.Points(particleGeom, particleMat);
-  pivot.add(stardust);
 
   // 9. OrbitControls Setup - Fixed Frontal View (Rotation disabled)
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -299,7 +226,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       }
     }
   }
-  const safeFrame = 0.94; // Leave at least 3% of the viewport at each edge.
+  const safeFrame = 0.90; // Leave at least 5% of the viewport at each edge.
   let lastSize = '';
   function resize() {
     const { w, h } = getStageSize();
@@ -398,35 +325,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         -5.0
       );
 
-      // Counter-rotate the outer zodiac ring for rich astronomical celestial motion
-      outerRing.rotation.z = -now * 0.0003;
-      equatorRing.rotation.z = now * 0.00015;
-
-      // Spark comet traveling along Ariadne's golden thread
-      const t = (now * 0.00012) % 1;
-      const sparkPos = threadCurve.getPoint(t);
-      sparkGroup.position.copy(sparkPos);
-      sparkHalo.rotation.z = now * 0.004;
-
-      // Trailing tail sparks
-      for (let i = 0; i < tailSparks.length; i++) {
-        const tTail = (t - (i + 1) * 0.025 + 1) % 1;
-        tailSparks[i].position.copy(threadCurve.getPoint(tTail));
-        tailSparks[i].visible = true;
-      }
-
-      // Gentle stardust particle floating motion
-      const posAttr = particleGeom.attributes.position;
-      for (let i = 0; i < particleCount; i++) {
-        const origY = particlePositions[i * 3 + 1];
-        posAttr.setY(i, origY + Math.sin(now * 0.0015 + particlePhases[i]) * 0.12);
-      }
-      posAttr.needsUpdate = true;
     } else {
       warmKey.position.set(-2.0 + mouseX * 2.8, 4.5 - mouseY * 2.0, 7.0);
-      for (let i = 0; i < tailSparks.length; i++) {
-        tailSparks[i].visible = false;
-      }
     }
 
     controls.update();
