@@ -1,0 +1,91 @@
+name: Ariadne V868 wrist native OpenCV
+on:
+  push:
+    branches: [ariadne/v868-wrist-opencv]
+    paths: ['ariadne/labs/v868/**', '.github/workflows/ariadne-v868-wrist.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  wrist:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_URL: ${{ secrets.ARIADNE_V867_MASTER_URL }}
+      SOURCE_ARTIFACT_ID: ${{ vars.ARIADNE_V867_MASTER_ARTIFACT_ID }}
+      ARMATURE: ${{ vars.ARIADNE_HOLDING_ARMATURE }}
+      WRIST: ${{ vars.ARIADNE_HOLDING_WRIST }}
+      FOREARM: ${{ vars.ARIADNE_HOLDING_FOREARM }}
+      ORB: ${{ vars.ARIADNE_HOLDING_ORB }}
+      REF_FRAME: ${{ vars.ARIADNE_HOLDING_REFERENCE_FRAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve exact private source without logging credentials
+        run: |
+          set -euo pipefail
+          mkdir -p input evidence
+          echo '{"status":"SOURCE_PENDING","art_approved":false}' > evidence/run_state.json
+          if [ -n "$SOURCE_ARTIFACT_ID" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$SOURCE_ARTIFACT_ID/zip" > input/download
+          elif [ -n "$SOURCE_URL" ]; then
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 "$SOURCE_URL" -o input/download
+          else
+            echo '{"status":"BLOCKED_NO_AUTHORIZED_V867_MASTER","art_approved":false}' > evidence/run_state.json
+            echo "::error::Exact V867 master requires authorized artifact or configured secret URL"
+            exit 1
+          fi
+          python - <<'PY'
+          import hashlib,zipfile,shutil
+          from pathlib import Path
+          target='7b94be46d6c5c24d771ad3b42bdbf773a50e4eabe576dd231c49cd9176ae66fd'
+          p=Path('input/download')
+          def sha(p):
+              with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          if sha(p)==target: p.rename('input/master.blend')
+          elif zipfile.is_zipfile(p):
+              with zipfile.ZipFile(p) as z:
+                  names=[i for i in z.infolist() if i.filename.endswith('.blend') and i.file_size==264947487]
+                  assert len(names)==1,'Need exact reassembled V867 blend'
+                  with z.open(names[0]) as r,open('input/master.blend','wb') as w:shutil.copyfileobj(r,w)
+          else:raise RuntimeError('Not exact blend or artifact ZIP')
+          assert sha(Path('input/master.blend'))==target,'V867 checksum mismatch'
+          PY
+      - name: Install pinned Blender
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  /tmp/blender.tar.xz' | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender
+      - name: Native wrist repair and actual rendering
+        run: |
+          set -euo pipefail
+          config=$(python -c 'import os,json; print(json.dumps(dict(armature=os.getenv("ARMATURE"),wrist=os.getenv("WRIST"),forearm=os.getenv("FOREARM"),orb=os.getenv("ORB"),reference_frame=os.getenv("REF_FRAME"))))')
+          /tmp/blender/blender -b input/master.blend -t 4 --python-exit-code 1 -P ariadne/labs/v868/wrist_native.py -- "$config"
+      - name: OpenCV same-camera comparison
+        run: |
+          set -euo pipefail
+          python -m pip install opencv-python-headless numpy
+          python - <<'PY'
+          import cv2,numpy as np,json
+          from pathlib import Path
+          out=Path('evidence');metrics={}
+          for view in ('full','wrist_front','wrist_side'):
+              a=cv2.imread(str(out/f'before_{view}.png'));b=cv2.imread(str(out/f'after_{view}.png'))
+              assert a is not None and b is not None and a.shape==b.shape
+              diff=cv2.absdiff(a,b)
+              metrics[view]={'changed_pixels':int(np.any(diff>3,axis=2).sum()),'mean_abs_difference':float(diff.mean())}
+              cv2.imwrite(str(out/f'{view}_comparison.png'),np.hstack([a,b]))
+          (out/'opencv_report.json').write_text(json.dumps(metrics,indent=2))
+          assert metrics['wrist_front']['changed_pixels'] or metrics['wrist_side']['changed_pixels'],'No visible wrist change'
+          (out/'run_state.json').write_text('{"status":"DIAGNOSTIC_RENDERED_NOT_ART_APPROVED","art_approved":false}')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V868-wrist-diagnostic-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
