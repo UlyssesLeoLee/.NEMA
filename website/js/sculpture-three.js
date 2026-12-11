@@ -3,7 +3,7 @@
  * - 3-tier stepped toon diffuse lighting (Toon ramp: shadow / midtone / full lit)
  * - Stylized sacred gold materials with high metalness, mirror specular & emissive glow
  * - GLB relief only: no independent decorative geometry
- * - Historical aa69d4b relief material and single visible golden skein
+ * - Source-texture crown silhouette repair and single visible golden skein
  * - Fixed frontal framing and PNG export
  */
 import * as THREE from 'three';
@@ -36,10 +36,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   // 2. Initialize Three.js Scene, Camera, and WebGLRenderer
   const scene = new THREE.Scene();
   window.NEMA_SCENE = scene;
-  const framingHalfSize = 3.58; // Verified aa69d4b frontal framing
+  const framingHalfSize = 3.58 / 0.90; // Slightly smaller homepage statue
   const camera = new THREE.OrthographicCamera(-framingHalfSize, framingHalfSize, framingHalfSize, -framingHalfSize, 0.1, 100);
-  camera.position.set(0, -0.18, 13);
-  camera.lookAt(0, -0.20, 0);
+  camera.position.set(0, -0.24, 13);
+  camera.lookAt(0, -0.30, 0);
 
   const renderer = new THREE.WebGLRenderer({
     alpha: true,
@@ -97,7 +97,65 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   pivot.add(hero);
   scene.add(pivot);
 
-  // 5. Apply Cel-Shading Materials and Gold Stylization
+  // Restore the omitted crown silhouette in the existing relief grid.
+  // The source texture contains the full head; the GLB index buffer stops at y=2.9565.
+  function restoreCrown(mesh, map) {
+    const g=mesh.geometry, p=g.getAttribute('position'), uv=g.getAttribute('uv'), idx=g.getIndex();
+    const img=map?.image;
+    host.dataset.crownRepairStatus='checking';
+    if (!idx || !uv || !img) throw Error('Missing relief inputs');
+    let cols=1;
+    while(cols<p.count && Math.abs(p.getY(cols)-p.getY(0))<1e-5) cols++;
+    const rows=p.count/cols;
+    if(!Number.isInteger(rows)||cols<3) throw Error('Not a rectangular relief grid');
+    const out=Array.from(idx.array), used=new Set(out);
+    let first=rows;
+    for(const i of out) first=Math.min(first,Math.floor(i/cols));
+    const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(img,0,0);
+    const pix=ctx.getImageData(0,0,c.width,c.height).data;
+    const fg=(u,v)=>{
+      const x=Math.max(0,Math.min(c.width-1,Math.round(u*(c.width-1))));
+      const y=Math.max(0,Math.min(c.height-1,Math.round(v*(c.height-1))));
+      const i=(y*c.width+x)*4;
+      return pix[i+3]>100 && pix[i]>30 && pix[i]>pix[i+2]*0.95;
+    };
+    // Match the final displayed texture orientation, including GLTF flipY.
+    const key=(a,b,c)=>[a,b,c].sort((x,y)=>x-y).join(':');
+    const known=new Set();
+    for(let i=0;i<out.length;i+=3) known.add(key(out[i],out[i+1],out[i+2]));
+    let added=0, top=first;
+    // Include the seam and classify triangle centroids independently, including
+    // the first nonempty silhouette row. Do not require both rows to be occupied.
+    for(let row=0;row<Math.min(first+2,rows-1);row++){
+      for(let col=0;col<cols-1;col++){
+        const a=row*cols+col,b=a+cols,c=b+1,d=a+1;
+        for(const tri of [[a,b,c],[a,c,d]]){
+          const u=tri.reduce((s,i)=>s+uv.getX(i),0)/3;
+          const v=tri.reduce((s,i)=>s+uv.getY(i),0)/3;
+          const k=key(...tri);
+          if(known.has(k)||!fg(u,v))continue;
+          out.push(...tri);known.add(k);added++;top=Math.min(top,row);
+          for(const i of tri){
+            if(used.has(i))continue;
+            const rr=Math.floor(i/cols),cc=i%cols;
+            const seam=Math.min(rows-1,first+2)*cols+cc;
+            const depth=Math.max(0,p.getZ(seam));
+            p.setZ(i,Math.max(0.015,depth*Math.max(0.12,1-(first-rr)/12)));
+            used.add(i);
+          }
+        }
+      }
+    }
+    if(added){p.needsUpdate=true;g.setIndex(out);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();}
+    host.dataset.crownRestoredTriangles=String(added);
+    host.dataset.crownTopRow=String(top);
+    host.dataset.crownRepairStatus=top<first?'restored':first<=5?'already-complete':'unresolved';
+    if(host.dataset.crownRepairStatus==='unresolved')console.error('Crown geometry still missing', {first,top,added});
+  }
+
+  // 5. Preserve the source relief and remove duplicate gold overlays.
   hero.traverse(o => {
     if (!o.isMesh) return;
     if (o.geometry) {
@@ -105,10 +163,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     }
     const part = o.name || '';
 
-    // A. Front Relief Sculpt: Comic Toon Material with Step-Lighting
+    // A. Front relief: keep the original painted gold ball/thread and restore the crown.
     if (part === 'sculpture_front') {
       const origMap = o.material && o.material.map;
       if (origMap) {
+        try { restoreCrown(o, origMap); } catch (err) { host.dataset.crownRepairStatus='error'; console.error('Crown silhouette repair failed:', err); }
         origMap.wrapT = THREE.RepeatWrapping;
         origMap.repeat.y = -1;
         origMap.offset.y = 1;
@@ -117,6 +176,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       o.material = new THREE.MeshToonMaterial({
         map: origMap || null,
         gradientMap: toonRamp,
+        side: THREE.DoubleSide,
         color: 0xffffff
       });
     }
@@ -127,9 +187,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         gradientMap: toonRamp
       });
     }
-    // C. Golden Orb, Golden Thread & Coils: Lustrous Sacred Gold
+    // The baked front relief already includes the held ball and its thread.
+    // Separate sphere, skeins and thread duplicate that image and obscure the fingers.
     else if (part === 'gold_orb' || part === 'gold_thread' || part.startsWith('skein_')) {
-      // The original relief already depicts the gold ball and thread.
       o.visible = false;
     }
   });
@@ -141,7 +201,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   controls.enablePan = false;
   controls.enableRotate = false; // Model orientation locked to front view
   controls.enableZoom = false;   // Zoom disabled to preserve classical monument framing
-  controls.target.set(0, 0.04, 0);
+  controls.target.set(0, -0.06, 0);
   controls.update();
 
   const motion = window.NEMAMotion;
@@ -166,6 +226,28 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     };
   }
 
+  // The front-facing statue is static; cache its camera-space bounds once.
+  // Fit the actual GLB rather than relying solely on a fixed frustum.
+  hero.updateWorldMatrix(true, true);
+  camera.updateMatrixWorld(true);
+  const statueBounds = new THREE.Box3().setFromObject(hero);
+  const corner = new THREE.Vector3();
+  let statueHalfWidth = 0, statueHalfHeight = 0;
+  if (!statueBounds.isEmpty()) {
+    for (const x of [statueBounds.min.x, statueBounds.max.x]) {
+      for (const y of [statueBounds.min.y, statueBounds.max.y]) {
+        for (const z of [statueBounds.min.z, statueBounds.max.z]) {
+          corner.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+          statueHalfWidth = Math.max(statueHalfWidth, Math.abs(corner.x));
+          statueHalfHeight = Math.max(statueHalfHeight, Math.abs(corner.y));
+        }
+      }
+    }
+  }
+  const safeFrame = 0.82; // Expand the overall framing to reveal the full crown.
+  const topBias = 1.16;   // Give the crown additional unrestricted headroom.
+  const bottomBias = 0.92;
+  host.dataset.safeFrame = String(safeFrame);
   let lastSize = '';
   function resize() {
     const { w, h } = getStageSize();
@@ -174,11 +256,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     lastSize = key;
     renderer.setSize(w, h, false);
     const aspect = w / h;
-    const baseSize = framingHalfSize;
+    const baseSize = Math.max(framingHalfSize,
+      statueHalfHeight / safeFrame, statueHalfWidth / (safeFrame * aspect));
     camera.left = -baseSize * aspect;
     camera.right = baseSize * aspect;
-    camera.top = baseSize;
-    camera.bottom = -baseSize;
+    camera.top = baseSize * topBias;
+    camera.bottom = -baseSize * bottomBias;
     camera.updateProjectionMatrix();
   }
   resize();
