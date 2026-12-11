@@ -38,8 +38,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   window.NEMA_SCENE = scene;
   const framingHalfSize = 3.58 / 0.90; // Slightly smaller homepage statue
   const camera = new THREE.OrthographicCamera(-framingHalfSize, framingHalfSize, framingHalfSize, -framingHalfSize, 0.1, 100);
-  camera.position.set(0, 0.36, 13);
-  camera.lookAt(0, 0.30, 0);
+  camera.position.set(0, 0.96, 13);
+  camera.lookAt(0, 0.90, 0);
 
   const renderer = new THREE.WebGLRenderer({
     alpha: true,
@@ -201,7 +201,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   controls.enablePan = false;
   controls.enableRotate = false; // Model orientation locked to front view
   controls.enableZoom = false;   // Zoom disabled to preserve classical monument framing
-  controls.target.set(0, 0.54, 0);
+  controls.target.set(0, 1.14, 0);
   controls.update();
 
   const motion = window.NEMAMotion;
