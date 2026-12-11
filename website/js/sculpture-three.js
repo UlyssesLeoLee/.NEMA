@@ -137,7 +137,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     const known=new Set();
     for(let i=0;i<out.length;i+=3)known.add(key(out[i],out[i+1],out[i+2]));
     const candidates=[],byVertex=new Map();
-    for(let row=0;row<Math.min(first+2,rows-1);row++)for(let col=0;col<cols-1;col++){
+    // Scan the entire UV-backed relief grid. The previous first+2 limit assumed
+    // every missing crown triangle occupied only the first two rows. In this GLB,
+    // side/edge triangles keep row 0 marked as used, so that heuristic silently
+    // skipped the central crown region and left the same flat horizontal cut.
+    for(let row=0;row<rows-1;row++)for(let col=0;col<cols-1;col++){
       const a=row*cols+col,b=a+cols,c=b+1,d=a+1;
       for(const tri of [[a,b,c],[a,c,d]]){
         if(known.has(key(...tri)))continue;
