@@ -36,7 +36,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   // 2. Initialize Three.js Scene, Camera, and WebGLRenderer
   const scene = new THREE.Scene();
   window.NEMA_SCENE = scene;
-  const framingHalfSize = 3.58 / 0.93; // 7% smaller on the homepage
+  const framingHalfSize = 3.58 / 0.90; // Slightly smaller homepage statue
   const camera = new THREE.OrthographicCamera(-framingHalfSize, framingHalfSize, framingHalfSize, -framingHalfSize, 0.1, 100);
   camera.position.set(0, -0.18, 13);
   camera.lookAt(0, -0.20, 0);
@@ -116,21 +116,26 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
     function foreground(u, v) {
       const x = Math.max(0, Math.min(canvas.width - 1, Math.round(u * (canvas.width - 1))));
+      // Match the final relief texture transform (repeat.y=-1, offset.y=1, flipY=false for glTF).
       const y = Math.max(0, Math.min(canvas.height - 1, Math.round((1 - v) * (canvas.height - 1))));
       const i = (y * canvas.width + x) * 4;
       // Warm marble/gold against the original cool blue background.
       return pixels[i+3] > 100 && pixels[i] > 40 && pixels[i] > pixels[i+2] * 1.12;
     }
     const out = Array.from(idx.array);
+    const triangleKey = (a,b,c) => [a,b,c].sort((x,y)=>x-y).join(':');
+    const existing = new Set();
+    for (let i=0;i<out.length;i+=3) existing.add(triangleKey(out[i],out[i+1],out[i+2]));
     let restored = 0;
     for (let row = 0; row < Math.min(rows - 1, 12); row++) {
       for (let col = 1; col < cols - 1; col++) {
         const a = row * cols + col, b = a + cols, c = b + 1, d = a + 1;
-        if (p.getY(a) <= 2.9566 || p.getY(b) < 2.9564 || uv.getX(a) < 0.38 || uv.getX(d) > 0.62) continue;
+        if (p.getY(a) <= 2.9566 || p.getY(b) < 2.9564 || uv.getX(a) < 0.30 || uv.getX(d) > 0.70) continue;
         for (const tri of [[a,b,c],[a,c,d]]) {
           const u = tri.reduce((v,i) => v + uv.getX(i),0) / 3;
           const v = tri.reduce((v,i) => v + uv.getY(i),0) / 3;
-          if (foreground(u,v)) { out.push(...tri); restored++; }
+          const key = triangleKey(...tri);
+          if (!existing.has(key) && foreground(u,v)) { out.push(...tri); existing.add(key); restored++; }
         }
       }
     }
@@ -226,7 +231,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       }
     }
   }
-  const safeFrame = 0.90; // Leave at least 5% of the viewport at each edge.
+  const safeFrame = 0.86; // Leave at least 7% of the viewport at each edge.
+  host.dataset.safeFrame = String(safeFrame);
   let lastSize = '';
   function resize() {
     const { w, h } = getStageSize();
