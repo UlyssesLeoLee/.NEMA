@@ -117,11 +117,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     const pix=ctx.getImageData(0,0,c.width,c.height).data;
     const fg=(u,v)=>{
       const x=Math.max(0,Math.min(c.width-1,Math.round(u*(c.width-1))));
-      const y=Math.max(0,Math.min(c.height-1,Math.round(v*(c.height-1))));
+      const y=Math.max(0,Math.min(c.height-1,Math.round((1-v)*(c.height-1))));
       const i=(y*c.width+x)*4;
       return pix[i+3]>100 && pix[i]>30 && pix[i]>pix[i+2]*0.95;
     };
-    // Match the final displayed texture orientation, including GLTF flipY.
+    // The map is vertically inverted with repeat.y=-1 and offset.y=1; sample the same final image row.
     const key=(a,b,c)=>[a,b,c].sort((x,y)=>x-y).join(':');
     const known=new Set();
     for(let i=0;i<out.length;i+=3) known.add(key(out[i],out[i+1],out[i+2]));
