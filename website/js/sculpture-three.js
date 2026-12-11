@@ -114,32 +114,56 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     if (!ctx) return;
     ctx.drawImage(img, 0, 0);
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    // Recover a continuous silhouette from the warm sculpture against the blue source.
+    // The first eleven grid rows have no indexed faces and zero relief depth.
     function foreground(u, v) {
       const x = Math.max(0, Math.min(canvas.width - 1, Math.round(u * (canvas.width - 1))));
-      // Match the final relief texture transform (repeat.y=-1, offset.y=1, flipY=false for glTF).
-      const y = Math.max(0, Math.min(canvas.height - 1, Math.round((1 - v) * (canvas.height - 1))));
+      const y = Math.max(0, Math.min(canvas.height - 1, Math.round((1-v) * (canvas.height - 1))));
       const i = (y * canvas.width + x) * 4;
-      // Warm marble/gold against the original cool blue background.
-      return pixels[i+3] > 100 && pixels[i] > 40 && pixels[i] > pixels[i+2] * 1.12;
+      return pixels[i+3] > 100 && pixels[i] > 30 && pixels[i] > pixels[i+2] * 0.95;
     }
     const out = Array.from(idx.array);
+    const used = new Set(out);
     const triangleKey = (a,b,c) => [a,b,c].sort((x,y)=>x-y).join(':');
     const existing = new Set();
     for (let i=0;i<out.length;i+=3) existing.add(triangleKey(out[i],out[i+1],out[i+2]));
-    let restored = 0;
-    for (let row = 0; row < Math.min(rows - 1, 12); row++) {
-      for (let col = 1; col < cols - 1; col++) {
-        const a = row * cols + col, b = a + cols, c = b + 1, d = a + 1;
-        if (p.getY(a) <= 2.9566 || p.getY(b) < 2.9564 || uv.getX(a) < 0.30 || uv.getX(d) > 0.70) continue;
+    const ranges = [];
+    for (let row=0;row<=12;row++) {
+      let lo=cols, hi=-1;
+      for (let col=0;col<cols;col++) {
+        const i=row*cols+col, u=uv.getX(i), v=uv.getY(i);
+        if (u>=0.38 && u<=0.60 && foreground(u,v)) {lo=Math.min(lo,col);hi=Math.max(hi,col);}
+      }
+      ranges.push([lo,hi]);
+    }
+    let restored=0;
+    for (let row=0;row<11;row++) {
+      const [lo,hi]=ranges[row], [nextLo,nextHi]=ranges[row+1];
+      if (hi<lo || nextHi<nextLo) continue;
+      for (let col=Math.max(0,Math.min(lo,nextLo)-1);col<Math.min(cols-1,Math.max(hi,nextHi)+1);col++) {
+        const a=row*cols+col,b=a+cols,c=b+1,d=a+1;
         for (const tri of [[a,b,c],[a,c,d]]) {
-          const u = tri.reduce((v,i) => v + uv.getX(i),0) / 3;
-          const v = tri.reduce((v,i) => v + uv.getY(i),0) / 3;
-          const key = triangleKey(...tri);
-          if (!existing.has(key) && foreground(u,v)) { out.push(...tri); existing.add(key); restored++; }
+          const u=tri.reduce((v,i)=>v+uv.getX(i),0)/3;
+          const v=tri.reduce((v,i)=>v+uv.getY(i),0)/3;
+          const key=triangleKey(...tri);
+          if (!existing.has(key) && foreground(u,v)) {
+            out.push(...tri);existing.add(key);restored++;
+            for (const i of tri) {
+              const rr=Math.floor(i/cols), cc=i%cols;
+              if (rr>=11 || used.has(i)) continue;
+              // Build relief depth rather than restoring a flat, unlit patch.
+              const depth=Math.max(0,p.getZ(12*cols+cc));
+              const taper=Math.min(1,Math.max(0.12,(rr-4)/7));
+              p.setZ(i,Math.max(0.015,depth*taper*0.65));
+            }
+          }
         }
       }
     }
-    if (restored) { g.setIndex(out); g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); }
+    if (restored) {
+      p.needsUpdate=true;
+      g.setIndex(out);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+    }
     host.dataset.crownRestoredTriangles = String(restored);
   }
 
@@ -164,6 +188,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       o.material = new THREE.MeshToonMaterial({
         map: origMap || null,
         gradientMap: toonRamp,
+        side: THREE.DoubleSide,
         color: 0xffffff
       });
     }
