@@ -37,7 +37,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   // 2. Initialize Three.js Scene, Camera, and WebGLRenderer
   const scene = new THREE.Scene();
   window.NEMA_SCENE = scene;
-  const camera = new THREE.OrthographicCamera(-3.58, 3.58, 3.58, -3.58, 0.1, 100);
+  const framingHalfSize = 3.58 / 0.93; // 7% smaller on the homepage
+  const camera = new THREE.OrthographicCamera(-framingHalfSize, framingHalfSize, framingHalfSize, -framingHalfSize, 0.1, 100);
   camera.position.set(0, -0.18, 13);
   camera.lookAt(0, -0.20, 0);
 
@@ -280,6 +281,25 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     };
   }
 
+  // The front-facing statue is static; cache its camera-space bounds once.
+  // Fit the actual GLB rather than relying solely on a fixed frustum.
+  hero.updateWorldMatrix(true, true);
+  camera.updateMatrixWorld(true);
+  const statueBounds = new THREE.Box3().setFromObject(hero);
+  const corner = new THREE.Vector3();
+  let statueHalfWidth = 0, statueHalfHeight = 0;
+  if (!statueBounds.isEmpty()) {
+    for (const x of [statueBounds.min.x, statueBounds.max.x]) {
+      for (const y of [statueBounds.min.y, statueBounds.max.y]) {
+        for (const z of [statueBounds.min.z, statueBounds.max.z]) {
+          corner.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+          statueHalfWidth = Math.max(statueHalfWidth, Math.abs(corner.x));
+          statueHalfHeight = Math.max(statueHalfHeight, Math.abs(corner.y));
+        }
+      }
+    }
+  }
+  const safeFrame = 0.94; // Leave at least 3% of the viewport at each edge.
   let lastSize = '';
   function resize() {
     const { w, h } = getStageSize();
@@ -288,7 +308,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     lastSize = key;
     renderer.setSize(w, h, false);
     const aspect = w / h;
-    const baseSize = 3.58;
+    const baseSize = Math.max(framingHalfSize,
+      statueHalfHeight / safeFrame, statueHalfWidth / (safeFrame * aspect));
     camera.left = -baseSize * aspect;
     camera.right = baseSize * aspect;
     camera.top = baseSize;
