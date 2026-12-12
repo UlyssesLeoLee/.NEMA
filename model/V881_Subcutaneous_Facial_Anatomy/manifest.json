@@ -1,0 +1,29 @@
+{
+  "version": "V881",
+  "status": "CANDIDATE_NOT_ART_APPROVED",
+  "output": "Ariadne_V881_Subcutaneous_Facial_Anatomy_CANDIDATE_NOT_FINAL.glb",
+  "bytes": 516829728,
+  "sha256": "2c3556e40002608467da42c15a59996b392bcc5881fffe4c1255cac0a25a92b4",
+  "original_source": "Ariadne_V879_R2_MouthMicrocontour_2D_CANDIDATE_NOT_FINAL.glb",
+  "morph_targets": {
+    "original": 45,
+    "added": 22,
+    "total": 67,
+    "static_default_on": 18,
+    "dynamic_default_off": 4
+  },
+  "anatomy_proxy": {
+    "vertices": 6516,
+    "triangles": 12544,
+    "hidden_by_default": true
+  },
+  "validation": {
+    "glb_structure": "PASS",
+    "original_binary_payload": "PASS",
+    "trimesh_scene_reload": "PASS",
+    "scene_geometries": 591,
+    "animation_clips": 0
+  },
+  "source_tests_drive_folder": "https://drive.google.com/drive/folders/12fFLjN9jLiiD1VJjMQl43wNavH2u3szc",
+  "note": "GLB exceeds GitHub standard 100 MB per-file limit and is not committed in this directory."
+}
