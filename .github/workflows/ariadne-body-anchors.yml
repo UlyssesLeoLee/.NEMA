@@ -1,0 +1,40 @@
+name: Ariadne V880 Body Anchor Contract
+
+on:
+  push:
+    paths:
+      - "model/anchors/**"
+      - "scripts/extract_body_anchors.py"
+      - "scripts/project_anchor_observations.py"
+      - "tests/test_body_anchor_contract.py"
+      - "requirements-anchors.txt"
+      - ".github/workflows/ariadne-body-anchors.yml"
+  pull_request:
+    paths:
+      - "model/anchors/**"
+      - "scripts/extract_body_anchors.py"
+      - "scripts/project_anchor_observations.py"
+      - "tests/test_body_anchor_contract.py"
+      - "requirements-anchors.txt"
+      - ".github/workflows/ariadne-body-anchors.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-anchor-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install validation dependencies
+        run: python -m pip install -r requirements-anchors.txt
+      - name: Compile extractors
+        run: python -m py_compile scripts/extract_body_anchors.py scripts/project_anchor_observations.py
+      - name: Validate measured anchors and handoff contract
+        run: python tests/test_body_anchor_contract.py
