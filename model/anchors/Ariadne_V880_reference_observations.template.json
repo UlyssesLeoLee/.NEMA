@@ -1,0 +1,21 @@
+{
+  "schema": "nema.ariadne.reference_observations.v1",
+  "authority": "V880_BODY_ANCHOR_CALIBRATION",
+  "status": "WAITING_FOR_APPROVED_ORIGINAL_REFERENCE_IMAGES",
+  "coordinate_convention": "pixel_origin_top_left_xy",
+  "views": {
+    "front": {"file": null, "sha256": null, "width": null, "height": null, "intrinsics": null, "world_to_camera": null},
+    "left_profile": {"file": null, "sha256": null, "width": null, "height": null, "intrinsics": null, "world_to_camera": null},
+    "right_profile": {"file": null, "sha256": null, "width": null, "height": null, "intrinsics": null, "world_to_camera": null},
+    "left_three_quarter": {"file": null, "sha256": null, "width": null, "height": null, "intrinsics": null, "world_to_camera": null},
+    "right_three_quarter": {"file": null, "sha256": null, "width": null, "height": null, "intrinsics": null, "world_to_camera": null},
+    "back": {"file": null, "sha256": null, "width": null, "height": null, "intrinsics": null, "world_to_camera": null}
+  },
+  "anchor_observations": [],
+  "rules": [
+    "Do not invent pixel coordinates.",
+    "Each observation must cite the exact reference hash and camera ID.",
+    "Store visibility, confidence, and observed-versus-inferred status per view.",
+    "Do not count mirrored or generated views as independent original observations."
+  ]
+}
