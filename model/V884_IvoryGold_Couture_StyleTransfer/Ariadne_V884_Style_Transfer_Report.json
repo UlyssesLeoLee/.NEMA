@@ -1,0 +1,48 @@
+{
+  "version": "V884",
+  "status": "STYLE_TRANSFER_CANDIDATE_NOT_FINAL",
+  "source_file": "Ariadne_V882_Facial_Anatomy_Refinement_CANDIDATE_NOT_FINAL.glb",
+  "source_size_bytes": 583218432,
+  "source_sha256": "732cd8c9cc6eebc40b204619ec70fc695d0ec5d587c7412ee37a7f547d0e8ac7",
+  "output_file": "Ariadne_V884_IvoryGold_Couture_StyleTransfer_CANDIDATE_NOT_FINAL.glb",
+  "output_size_bytes": 583644904,
+  "output_sha256": "b8f9e467a1ecf509dc4f58f4d0f052a8460607cc32b00af53dedd2240d80418d",
+  "source_mesh_count": 314,
+  "output_mesh_count": 322,
+  "source_node_count": 533,
+  "output_node_count": 541,
+  "source_animations": 0,
+  "output_animations": 0,
+  "materials_updated": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    10,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+  ],
+  "new_materials": [
+    22,
+    23
+  ],
+  "new_accessories": [
+    "collarbone linked necklace and sapphire pendant (2 meshes)",
+    "left upper-arm double gold cuff, bezel and sapphire (3 meshes)",
+    "right upper-arm double gold cuff, bezel and sapphire (3 meshes)"
+  ],
+  "geometry_added": "8 accessory mesh objects; source mesh geometry unchanged",
+  "preserved_face_morph_targets": 98,
+  "notes": [
+    "The new necklace and cuffs are parented to spine01/upperarm01 bones.",
+    "Existing bodice/skirt/organza geometry is preserved; only PBR palette is changed.",
+    "The source V882 file remains unchanged."
+  ]
+}
