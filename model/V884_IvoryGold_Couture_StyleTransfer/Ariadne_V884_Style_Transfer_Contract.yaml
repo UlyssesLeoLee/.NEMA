@@ -1,0 +1,33 @@
+version: V884
+name: ARIADNE_IVORY_GOLD_COUTURE_STYLE_TRANSFER
+status: STYLE_TRANSFER_CANDIDATE_NOT_FINAL
+source:
+  model: Ariadne_V882_Facial_Anatomy_Refinement_CANDIDATE_NOT_FINAL.glb
+  sha256: 732cd8c9cc6eebc40b204619ec70fc695d0ec5d587c7412ee37a7f547d0e8ac7
+  visual_reference: ariadne_s_regal_character_sheet.png
+style_targets:
+  gown: pearl_ivory_and_warm_champagne_gold
+  bodice: fitted_sweetheart_corset_with_gold_laurel_relief_and_princess_seams
+  skirt: ivory_satin_with_asymmetric_runway_slit_and_long_organza_layers
+  organza: translucent_ivory_champagne_double_sided_blend
+  hair: honey_blonde_base_with_gold_highlights_and_warm_lowlights
+  crown: gold_laurel_with_sapphire_centerpiece
+  jewelry: sapphire_drop_earrings_waist_gem_necklace_and_upper_arm_cuffs
+  footwear: gold_strappy_stiletto_sandals
+implementation:
+  - preserve_v882_body_geometry_skinning_and_98_morph_targets
+  - preserve_v881_v882_subcutaneous_inspection_layers
+  - update_pbr_material_palette_without_replacing_skin_textures
+  - add_bone_parented_collarbone_necklace_and_sapphire_pendant
+  - add_bilateral_bone_parented_upper_arm_cuffs
+  - add_hair_highlight_and_lowlight_material_variation
+  - reassign_central_crown_gem_to_sapphire_material
+acceptance_gates:
+  - glb_container_and_buffer_lengths_valid
+  - all_accessor_buffer_view_ranges_valid
+  - skin_and_morph_target_counts_unchanged
+  - necklace_parented_to_spine01
+  - cuffs_parented_to_upperarm01_left_and_right
+  - visual_front_side_back_render_review_pending: true
+  - 20_second_runway_animation_pending: true
+  - final_art_acceptance_pending: true
