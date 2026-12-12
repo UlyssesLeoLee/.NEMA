@@ -1,0 +1,305 @@
+authority:
+  project: .NEMA
+  character: Ariadne
+  version: V880.0
+  status: IMPLEMENTED_3D_ANCHOR_EXTRACTION_2D_CORRESPONDENCE_BLOCKED
+  purpose: >-
+    Establish persistent anatomical and contact anchors so the approved 2D artwork,
+    calibrated cameras, 2.5D observations, and the same rigged 3D character share one
+    measurable coordinate system.
+  precedence:
+    - current explicit user direction
+    - V879.2 face rebuild authority, limited to facial scope
+    - V839-R7 complete authority, limited to retained body and couture constraints
+    - verified source model and measured reference assets
+  no_false_acceptance: true
+  source_artifacts_are_immutable: true
+
+source_model:
+  file: Ariadne_V879_R2_MouthMicrocontour_2D_CANDIDATE_NOT_FINAL.glb
+  bytes: 505430904
+  sha256: 3dfffd3ed1b49fe5a36b03b01aade60dc7b5a451de61cdcd831d42e4afc76431
+  lineage: V874_R1_static_viewing_derivative
+  classification: STATIC_DIAGNOSTIC_CANDIDATE_NOT_FINAL
+  glb_version: 2.0
+  nodes: 531
+  meshes: 311
+  primitives: 590
+  skins: 1
+  joints: 219
+  body_morph_targets: 45
+  animation_tracks: 0
+  editing_policy: Never modify this source in place; all geometry changes must be reversible deltas on a new candidate.
+
+coordinate_frame:
+  space: glTF_scene_world_after_node_hierarchy_and_skinning
+  units: meters
+  up_axis: +Y
+  character_left_axis: +X
+  character_forward_axis: +Z
+  origin: GLB_scene_origin
+  prohibit_per_view_recenter_or_rescale: true
+  prohibit_posthoc_image_warp_for_scoring: true
+  camera_transform_convention: world_to_camera
+
+anchor_contract:
+  stable_ids: required
+  semantic_id_type: uint32
+  required_fields:
+    - id
+    - semantic_id
+    - group
+    - world_position_m
+    - status
+    - confidence
+    - method
+    - source
+    - reference_2d
+    - projected_2d
+    - visibility
+  optional_fields:
+    - orientation_axis_world
+    - surface_attachment
+    - notes
+  surface_attachment:
+    required_for_surface_anchors: true
+    fields:
+      - mesh_index
+      - mesh_name
+      - node_name
+      - triangle_id
+      - barycentric
+      - rest_uv
+      - nearest_surface_distance_m
+    barycentric_sum_tolerance: 0.00001
+    topology_change_invalidates_attachment: true
+  anchor_semantics:
+    anatomical: Joint centers and stable anatomical surface points.
+    surface: Points attached to a specific mesh triangle and barycentric coordinate.
+    contact: Hand/object and foot/support relationships; never substitute a center point for a contact patch.
+  2d_reference_policy:
+    source_of_truth: User-approved_original_2D_reference_views
+    missing_reference_behavior: BLOCKED; never fabricate pixel coordinates or infer them from the 3D model.
+    require_camera_calibration_before_projection: true
+    require_visibility_and_confidence_per_view: true
+    occluded_points: Mark occluded or inferred with uncertainty; do not count as observed ground truth.
+    synthetic_views_are_not_independent_evidence: true
+
+anchor_groups:
+  face:
+    required:
+      - eye.left.eyeball_center
+      - eye.right.eyeball_center
+      - eye.left.iris_pupil_center
+      - eye.right.iris_pupil_center
+      - head.center
+  upper_body:
+    required:
+      - neck.base
+      - shoulder.left.clavicle
+      - shoulder.right.clavicle
+      - shoulder.left.joint
+      - shoulder.right.joint
+      - arm.left.elbow
+      - arm.right.elbow
+      - arm.left.wrist
+      - arm.right.wrist
+  hands:
+    required:
+      - hand.left.palm_center
+      - hand.right.palm_center
+      - hand.left.palm_normal_candidate
+      - hand.right.palm_normal_candidate
+    finger_points: Thumb, index, middle, ring, and little finger base and terminal joint on both hands.
+    closeup_requirements:
+      - palm_center
+      - palm_normal
+      - wrist_center
+      - thumb_root
+      - index_base
+      - middle_base
+      - ring_base
+      - little_base
+      - fingertip_contour
+    contact_requirements:
+      - right_palm_to_gold_sphere
+      - no_wrist_scale_or_volume_collapse
+      - no_finger_intersection_or_detached_contact
+  torso:
+    required:
+      - torso.upper_chest
+      - torso.sternum_center
+      - torso.waist_center
+      - torso.left_breast_volume_center
+      - torso.right_breast_volume_center
+  pelvis:
+    required:
+      - pelvis.center
+      - pelvis.left_hip_joint
+      - pelvis.right_hip_joint
+      - pelvis.crotch_center
+  legs_and_feet:
+    required:
+      - leg.left.knee
+      - leg.right.knee
+      - leg.left.ankle
+      - leg.right.ankle
+      - foot.left.sole_center
+      - foot.right.sole_center
+      - foot.left.support_center
+      - foot.right.support_center
+      - foot.left.heel_contact
+      - foot.right.heel_contact
+      - foot.left.forefoot_contact
+      - foot.right.forefoot_contact
+      - foot.left.toe_tip_center
+      - foot.right.toe_tip_center
+  props_and_contacts:
+    required:
+      - prop.gold_sphere.center
+
+reference_views:
+  required:
+    - front
+    - left_profile
+    - right_profile
+    - left_three_quarter
+    - right_three_quarter
+    - back
+  optional:
+    - top
+    - bottom
+  expected_full_body_reference:
+    file: ariadne_front_side_back.png
+    sha256: 315fd3333339d620fa9a6946bfcef1747ee79747424adab7bb5b674ff5eeb26f
+    provenance: V839_R7_authority_reference
+    current_availability: NOT_RECOVERED_IN_CURRENT_DRIVE_OR_LIBRARY_SEARCH
+    use_until_hash_verified: FORBIDDEN_AS_MEASURED_TARGET
+  auxiliary_reference:
+    file: ariadne_greek_goddess_turnaround.png
+    sha256: 3cee81ba5b0572b2a3c4346347967b8160f598f7d501b99330970ea804c04062
+    role: AUXILIARY_DIAGNOSTIC_ONLY
+    use_as_pose_ground_truth: false
+  view_camera_contract:
+    freeze_intrinsics_extrinsics_crop_scale_pose_and_lighting: true
+    solve_camera_before_geometry: true
+    require_independent_original_pixels: true
+    mirror_is_weak_prior_not_second_observation: true
+
+multiview_pipeline:
+  order:
+    - verify_source_model_hash_and_reference_hashes
+    - recover_and_freeze_original_full_body_views
+    - detect_or_manually_correct_semantic_landmarks_and_masks
+    - calibrate_each_camera_and_freeze_image_registration
+    - project_3d_anchors_to_each_calibrated_view
+    - compare_2d_landmarks_contours_and_visibility
+    - construct_uncertainty_aware_2_5d_residuals
+    - optimize_local_3d_geometry_with_anatomical_and_rig_constraints
+    - regenerate_surface_attachments_after_topology_or_pose_changes
+    - rerender_same_camera_views_and_run_opencv_readback
+  opencv_observations:
+    - semantic_landmark_xy
+    - subpixel_silhouette_contours
+    - region_masks
+    - signed_distance_fields
+    - occlusion_and_visibility
+    - depth
+    - normals
+    - rgba_semantic_id
+  optimization:
+    objective: >-
+      sum_i(weight_i * robust_loss(project(camera_i, anchor_3d_i) - anchor_2d_i))
+      + anatomical_prior + surface_attachment + contact_constraints + multiview_consistency
+    robust_loss: Huber_or_Cauchy_with_explicit_outlier_trace
+    solve_camera_before_geometry: true
+    local_trust_region_and_backtracking: true
+    preserve_topology_skin_weights_and_morph_semantics: true
+    no_global_scale_or_pose_cheat: true
+    no_independent_per_view_meshes: true
+    no_texture_or_color_substitution_for_geometry: true
+  channel_outputs:
+    - name: eyes_rgba
+      R: left_eyeball_mask
+      G: right_eyeball_mask
+      B: left_iris_pupil_mask
+      A: right_iris_pupil_mask
+    - name: hands_rgba
+      R: left_palm_mask
+      G: right_palm_mask
+      B: left_hand_contact_mask
+      A: right_hand_contact_mask
+    - name: feet_rgba
+      R: left_plantar_mask
+      G: right_plantar_mask
+      B: left_heel_contact_mask
+      A: right_heel_contact_mask
+    - name: pelvis_rgba
+      R: pelvis_mask
+      G: left_hip_mask
+      B: right_hip_mask
+      A: crotch_anchor_mask
+    - name: anchor_id
+      format: uint32_or_RGBA8_packed_uint32
+      rule: Every anchor ID is stable and unique; alpha is not reused as an unrelated confidence channel.
+
+acceptance_gates:
+  source_integrity:
+    exact_sha256: required
+    glb_v2_container: required
+    finite_positions_and_transforms: required
+    invalid_indices: 0
+    invalid_joint_indices: 0
+  anchor_integrity:
+    unique_ids: required
+    unique_semantic_ids: required
+    finite_world_positions: required
+    bilateral_pair_presence: required
+    valid_surface_attachments: required
+    fabricated_2d_points: 0
+  reference_alignment:
+    status_until_reference_recovered: BLOCKED
+    provisional_target_at_2048px_body_height:
+      mean_reprojection_error_px_max: 2.0
+      p95_reprojection_error_px_max: 4.0
+      note: Provisional target only; activate after exact reference and camera calibration are verified.
+    require_front_side_and_three_quarter_cross_validation: true
+  contact_and_motion:
+    static_contact_metrics_are_not_dynamic_certification: true
+    require_full_contact_patch_and_collision_validation: true
+    require_animation_and_dance_pose_revalidation_after_rig_changes: true
+
+current_measurements:
+  extracted_3d_anchor_count: 62
+  unique_anchor_ids: true
+  reference_2d_correspondence_count: 0
+  reference_alignment_status: BLOCKED_MISSING_APPROVED_FULL_BODY_VIEWS_AND_CAMERA_CALIBRATION
+  right_palm_to_sphere:
+    center_distance_m: 0.0655011
+    palm_normal_alignment_dot: 0.94087
+    status: DIRECTION_DIAGNOSTIC_ONLY_NOT_CONTACT_CERTIFICATION
+  pedestal_support_plane:
+    top_y_m: 0.0
+    left_forefoot_offset_m: 0.007479
+    left_heel_offset_m: -0.0028273
+    right_forefoot_offset_m: 0.0006406
+    right_heel_offset_m: 0.0003335
+    status: STATIC_GEOMETRY_DIAGNOSTIC_ONLY
+  animation_tracks: 0
+  final_art_acceptance: false
+  final_dynamic_acceptance: false
+
+blockers:
+  - Recover the exact approved full-body front/side/back and three-quarter original reference images and verify SHA-256.
+  - Supply or recover calibrated camera intrinsics/extrinsics for each original view.
+  - Confirm the crotch surface anchor and palm-normal direction in same-size, same-camera close-ups.
+  - Resolve measured left-foot support offsets before claiming bilateral pedestal contact.
+  - Revalidate animation, cloth, hair, and accessory dynamics on the native production source; this GLB is static.
+
+anti_hijack:
+  - Never treat missing 2D data as a successful match.
+  - Never alter original reference pixels or silently replace an approved reference.
+  - Never promote a static viewing derivative to a final dynamic production master.
+  - Never use a center point as proof of a full contact patch.
+  - Never let a face-only improvement certify whole-body alignment.
+  - Never let one failed region block independent diagnostic work in unrelated regions.
