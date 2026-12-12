@@ -1,0 +1,137 @@
+version: V882
+project: .NEMA Ariadne
+status: CANDIDATE_NOT_ART_APPROVED
+source:
+  file: Ariadne_V881_Subcutaneous_Facial_Anatomy_CANDIDATE_NOT_FINAL.glb
+  sha256: 2c3556e40002608467da42c15a59996b392bcc5881fffe4c1255cac0a25a92b4
+  source_v879_sha256: 3dfffd3ed1b49fe5a36b03b01aade60dc7b5a451de61cdcd831d42e4afc76431
+  original_body_vertices: 20980
+  original_skin_morph_targets: 45
+mesh_refinement:
+  strategy: adaptive_local_face_subdivision
+  original_mesh_retained_as_rollback: true
+  active_body_node: 235
+  active_mesh_index: 312
+  skin_joint_count: 219
+  skin_influences_per_vertex: 12
+  interpolation: aggregate_joint_weights_then_keep_top_12_and_renormalize
+  passes:
+    - threshold_m: 0.008
+      split_edges: 1863
+      vertices_after: 22843
+      triangles_after: 30116
+    - threshold_m: 0.0048
+      split_edges: 7297
+      vertices_after: 30140
+      triangles_after: 43482
+  preserve:
+    - original_mesh_0_as_rollback
+    - original_45_morph_targets
+    - V881_22_morph_targets
+    - original_skin_node_and_219_joint_skeleton
+    - original_uv_layout_interpolated_on_new_vertices
+facial_surface_morphs:
+  inherited_total: 67
+  added_reversible_targets: 31
+  total: 98
+  default_on_static_targets: 21
+  default_off_expression_correctives: 10
+  static_regions:
+    - bilateral_malar_soft_volume_transition
+    - bilateral_nasolabial_fold_soft_transition
+    - bilateral_nasal_alar_soft_support
+    - bilateral_philtrum_columns
+    - central_philtrum_groove
+    - upper_and_lower_vermilion_roll
+    - cupid_bow_peak
+    - bilateral_oral_commissure_support
+    - mentalis_chin_pad_transition
+    - labiomental_fold_softening
+    - bilateral_prejowl_jawline_transition
+    - bilateral_brow_arch_soft_support
+    - glabella_soft_transition
+  expression_correctives:
+    - bilateral_smile_cheek_raise
+    - bilateral_smile_commissure_lift
+    - orbicularis_oris_kiss_pucker
+    - upper_lip_kiss_shape
+    - lower_lip_kiss_shape
+    - bilateral_brow_raise
+    - corrugator_frown
+  constraint:
+    - expression correctives stay at zero until driven by a calibrated animation clip
+    - do not erase the natural nasolabial fold or tear trough
+    - keep facial contour deltas reversible and below 2.5 mm combined static displacement
+subcutaneous_anatomy:
+  layer: hidden_dcc_cutaway
+  vertex_count: 20540
+  triangle_count: 39776
+  structure_label_count: 120
+  structures:
+    - orbicularis_oculi_pretarsal_and_preseptal
+    - upper_and_lower_tarsal_plates
+    - levator_palpebrae_superioris
+    - medial_and_lateral_canthal_tendons
+    - orbital_retaining_ligament
+    - lacrimal_gland
+    - medial_central_lateral_infraorbital_fat
+    - SOOF
+    - malar_fat_pad
+    - tear_trough_retaining_ligament
+    - zygomaticus_minor_and_major
+    - levator_labii_superioris
+    - levator_labii_alaeque_nasi
+    - risorius
+    - buccinator
+    - nasolabial_fat
+    - medial_and_middle_cheek_fat
+    - lateral_temporal_fat
+    - masseter
+    - zygomatic_and_masseteric_cutaneous_ligaments
+    - corrugator_supercilii
+    - frontalis_slips
+    - procerus
+    - nasalis
+    - orbicularis_oris
+    - depressor_anguli_oris
+    - depressor_labii_inferioris
+    - mentalis
+    - chin_fat_compartment
+    - parotid_glands
+  provenance: procedural_anatomical_prior_not_CT_MRI_or_medical_grade
+skin_microdetail:
+  normal_map: V882_Face_Microrelief_Normal
+  resolution: 4096x4096
+  uv_face_mask_coverage: 0.0151386857
+  pore_and_micrograin_strength: subtle
+  material_normal_scale: 0.32
+  preserve_original_normal_texture: true
+skin_lookdev:
+  target_renderer: Blender_Cycles
+  subsurface_weight: 0.12
+  subsurface_radius: [1.0, 0.42, 0.24]
+  subsurface_scale: 0.025
+  ior: 1.43
+  note: metadata values applied by accompanying Blender lookdev script; not a baked render
+validation:
+  glb2_header_and_chunk_bounds: pass
+  original_V881_binary_payload_prefix_preserved: pass
+  original_mesh_retained: pass
+  skin_weights_normalized: pass
+  active_joint_indices_in_range: pass
+  adaptive_face_topology: pass
+  morph_target_counts_and_accessors: pass
+  hidden_anatomy_node_parented_to_head: pass
+  embedded_4096_normal_map: pass
+  independent_trimesh_scene_reload: pass
+  animation_clips: 0
+artistic_pending:
+  - calibrated_original_face_front_profile_and_three_quarter_comparison
+  - Blender_Cycles_beauty_render_and_closeup_review
+  - eyelid_blink_smile_wink_and_kiss_deformation_review
+  - confirm cheek_and_jaw contour against approved 2D design
+limitations:
+  - Blender unavailable during this build; no beauty render produced.
+  - subcutaneous geometry is a procedural anatomy guide, not CT/MRI-derived.
+  - no calibrated full-resolution face reference set; artistic convergence pending.
+  - no runway animation included in V882.
