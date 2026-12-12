@@ -1,0 +1,61 @@
+version: V881
+project: .NEMA Ariadne
+status: CANDIDATE_NOT_ART_APPROVED
+source:
+  file: Ariadne_V879_R2_MouthMicrocontour_2D_CANDIDATE_NOT_FINAL.glb
+  sha256: 3dfffd3ed1b49fe5a36b03b01aade60dc7b5a451de61cdcd831d42e4afc76431
+output:
+  file: Ariadne_V881_Subcutaneous_Facial_Anatomy_CANDIDATE_NOT_FINAL.glb
+  bytes: 516829728
+  sha256: 2c3556e40002608467da42c15a59996b392bcc5881fffe4c1255cac0a25a92b4
+  original_binary_payload_preserved: true
+coordinate_contract:
+  rig_anchor: head
+  head_node_index: 223
+  eye_nodes: {left: 143, right: 150}
+  frame: head_local
+  axes: {x: anterior_depth, y: superior_inferior, z: medial_lateral}
+morph_targets:
+  original: 45
+  added: 22
+  total: 67
+  static_default_weight_1: 18
+  dynamic_default_weight_0: 4
+anatomical_scope:
+  visible_surface:
+    - bilateral_orbicularis_oculi_roll_卧蚕
+    - upper_and_lower_tarsal_support
+    - upper_lid_tarsal_crease
+    - medial_canthus_transition
+    - medial_tear_trough_softening
+    - SOOF_and_malar_fat_transition
+    - palpebromalar_transition
+    - lateral_canthus_support
+  hidden_subcutaneous_layer:
+    - orbicularis_oculi_left_right
+    - upper_and_lower_tarsal_plates
+    - levator_palpebrae_superioris
+    - medial_and_lateral_canthus_tendons
+    - lacrimal_glands
+    - medial_central_lateral_infraorbital_fat
+    - SOOF_and_malar_fat_pads
+    - tear_trough_retaining_ligaments
+    - zygomaticus_major_and_minor
+constraints:
+  - Texture-only anatomy is forbidden; visible refinement is actual skin geometry morphing.
+  - Keep 卧蚕 distinct from lower eye-bag volume.
+  - Preserve a natural tear trough; soften only abrupt transitions.
+  - No eye-ball, lash, topology, skin-weight or unrelated-body edits.
+  - Hidden anatomy proxy is procedural, not CT/MRI-derived, and stays behind the opaque skin.
+validation:
+  glb_structure: PASS
+  original_bin_preservation: PASS
+  morph_target_schema: PASS
+  hidden_anatomy_parenting: PASS
+  independent_trimesh_reload: PASS
+  scene_geometries: 591
+  animation_clips: 0
+limitations:
+  - No calibrated full-resolution facial front/profile/three-quarter target set was available.
+  - No Blender beauty-render or artistic acceptance pass was run.
+  - V881 does not contain the runway pose animation.
