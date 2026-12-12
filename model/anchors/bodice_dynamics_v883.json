@@ -1,0 +1,14 @@
+{
+  "armature": "Ariadne_Rig",
+  "body_meshes": ["Body"],
+  "garment_meshes": ["Bodice"],
+  "vertex_sample_stride": 20,
+  "frame_step": 1,
+  "actions": [
+    {"name": "Breathing_Natural", "start": 1, "end": 120},
+    {"name": "Torso_Twist_LR", "start": 1, "end": 120},
+    {"name": "Arms_Raise_Return", "start": 1, "end": 120},
+    {"name": "Torso_Flex_Extend", "start": 1, "end": 120},
+    {"name": "Dance_Composite", "start": 1, "end": 240}
+  ]
+}
