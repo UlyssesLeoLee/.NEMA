@@ -14,7 +14,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=str(Path(a.glb).resolve()))
     scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=12
     scene.render.resolution_x=scene.render.resolution_y=a.resolution;scene.render.resolution_percentage=100
-    scene.render.image_settings.file_format='PNG';scene.view_settings.view_transform='AgX'
+    scene.render.image_settings.file_format='PNG';scene.render.film_transparent=True;scene.render.image_settings.color_mode='RGBA';scene.view_settings.view_transform='AgX'
     meshes=[o for o in scene.objects if o.type=='MESH' and not o.hide_render and o.visible_get()]
     if not meshes:raise RuntimeError('no visible meshes')
     dg=bpy.context.evaluated_depsgraph_get()
@@ -41,9 +41,10 @@ def main():
         for az,el in view_angles:
             ar,er=math.radians(az),math.radians(el);direction=Vector((math.sin(ar)*math.cos(er),-math.cos(ar)*math.cos(er),math.sin(er)))
             o.location=c+direction*e*3.5;o.rotation_euler=(c-o.location).to_track_quat('-Z','Y').to_euler()
+            bpy.context.view_layer.update()
             stem=out/f'{region}_{az:03d}_{el:+03d}'
             scene.render.image_settings.file_format='OPEN_EXR_MULTILAYER';scene.render.filepath=str(stem)+'.exr';bpy.ops.render.render(write_still=True)
-            scene.render.image_settings.file_format='PNG';bpy.data.images['Render Result'].save_render(str(stem)+'.png',scene=scene)
+            scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA';bpy.data.images['Render Result'].save_render(str(stem)+'.png',scene=scene)
             view_log.append({'region':region,'azimuth':az,'elevation':el,'center':list(c),'orthographic_scale':cam.ortho_scale,'camera_world':[list(r) for r in o.matrix_world]})
     report={'blender':bpy.app.version_string,'views':view_log,'mesh_count':len(meshes),'artistic_acceptance':'NOT_ACCEPTED','dynamic_acceptance':'BLOCK','dynamic_reason':'No reviewed body/garment mapping and 720-frame physical test contract.'}
     # Collision is assessed on actual evaluated geometry; intersection counts are not a pressure metric.
