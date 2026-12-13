@@ -1,0 +1,106 @@
+name: Ariadne integrated geometry regression
+on:
+  push:
+    branches: [ariadne/v935-integrated-regression]
+    paths:
+      - '.github/workflows/ariadne-integrated-regression.yml'
+      - 'scripts/ariadne_*regression.py'
+      - 'tests/test_ariadne_integrated_regression.py'
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Existing Actions run holding verified GLB artifact
+        required: true
+        default: '46991710695'
+      source_artifact:
+        description: Exact artifact name
+        required: true
+        default: 'Ariadne-V340-Combined-GLB'
+      source_sha256:
+        description: SHA-256 of the input GLB (required for manual runs)
+        required: true
+      views:
+        description: Number of views per region
+        type: choice
+        options: ['3','26','122']
+        default: '26'
+      resolution:
+        description: Render resolution
+        type: choice
+        options: ['480','1024','2048']
+        default: '1024'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ariadne-integrated-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6
+      - name: Unit regressions
+        run: python -m unittest discover -s tests -p test_ariadne_integrated_regression.py -v
+      - name: Download verified historical smoke-test asset or selected checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run_id || '46991710695' }}
+          name: ${{ inputs.source_artifact || 'Ariadne-V340-Combined-GLB' }}
+          path: incoming
+      - name: Resolve input without accepting ambiguous artifacts
+        env:
+          EXPECTED_SHA: ${{ inputs.source_sha256 }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p report
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,os,re
+          files=list(Path('incoming').rglob('*.glb'))
+          if len(files)!=1: raise SystemExit('Expected exactly one GLB in source artifact')
+          with files[0].open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+          expected=os.environ.get('EXPECTED_SHA','')
+          if os.environ['EVENT']=='workflow_dispatch' and not re.fullmatch('[0-9a-fA-F]{64}',expected): raise SystemExit('Manual source SHA required')
+          if expected and digest!=expected.lower(): raise SystemExit('Source SHA mismatch')
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write('SOURCE_GLB='+str(files[0].resolve())+'\n')
+          Path('report/source_sha256.txt').write_text(digest+'  '+files[0].name+'\n')
+          PY
+      - name: Validate structure and run reversible corrective-weight experiment when applicable
+        run: |
+          python scripts/ariadne_integrated_regression.py "$SOURCE_GLB" --out report --ablate
+      - name: Install hash-pinned Blender runtime
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o blender.tar.xz
+          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  blender.tar.xz' | sha256sum -c -
+          mkdir -p blender
+          tar -xJf blender.tar.xz -C blender --strip-components=1
+          blender/blender -b -t 2 --factory-startup --python-exit-code 1 --python-expr "import bpy; assert bpy.app.version == (4,5,3)"
+      - name: Render actual evaluated scene and depth/normal passes
+        env:
+          VIEWS: ${{ inputs.views || '3' }}
+          RESOLUTION: ${{ inputs.resolution || '480' }}
+        run: |
+          set -euo pipefail
+          MODEL="$SOURCE_GLB"
+          if [ -f report/Ariadne_V935_MorphRegression_CANDIDATE.glb ]; then
+            MODEL="$PWD/report/Ariadne_V935_MorphRegression_CANDIDATE.glb"
+          fi
+          blender/blender -b -t 4 --factory-startup --python-exit-code 1 --python scripts/ariadne_blender_regression.py -- --glb "$MODEL" --out report/render --views "$VIEWS" --resolution "$RESOLUTION"
+      - name: Publish diagnostic evidence (not accepted release)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ariadne-integrated-diagnostic-${{ github.run_id }}
+          path: report/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 0
