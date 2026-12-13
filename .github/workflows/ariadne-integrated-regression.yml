@@ -98,11 +98,30 @@ jobs:
       - name: Validate structure and run reversible corrective-weight experiment when applicable
         run: |
           python scripts/ariadne_integrated_regression.py "$SOURCE_GLB" --out report --ablate
+      - name: Restore previously verified Blender runtime archive
+        id: runtime_archive
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '48717521824'
+          pattern: 'v868-blender453-part-*'
+          merge-multiple: true
+          path: runtime-parts
       - name: Install hash-pinned Blender runtime
         run: |
           set -euo pipefail
-          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o blender.tar.xz
-          echo '975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  blender.tar.xz' | sha256sum -c -
+          expected=975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845
+          if [ -d runtime-parts ] && [ "$(find runtime-parts -maxdepth 1 -type f -name 'part-*' | wc -l)" -eq 8 ]; then
+            cat runtime-parts/part-{00,01,02,03,04,05,06,07} > blender.tar.xz
+            if ! echo "$expected  blender.tar.xz" | sha256sum -c -; then
+              rm -f blender.tar.xz
+            fi
+          fi
+          if [ ! -f blender.tar.xz ]; then
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 --retry-all-errors --connect-timeout 30 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o blender.tar.xz
+          fi
+          echo "$expected  blender.tar.xz" | sha256sum -c -
           mkdir -p blender
           tar -xJf blender.tar.xz -C blender --strip-components=1
           blender/blender -b -t 2 --factory-startup --python-exit-code 1 --python-expr "import bpy; assert bpy.app.version == (4,5,3)"
