@@ -6,16 +6,29 @@ on:
       - '.github/workflows/ariadne-integrated-regression.yml'
       - 'scripts/ariadne_*regression.py'
       - 'scripts/ariadne_reference_gate.py'
+      - 'scripts/ariadne_restore_private_drive.py'
       - 'tests/test_ariadne_integrated_regression.py'
   workflow_dispatch:
     inputs:
+      source_mode:
+        description: Source transport
+        type: choice
+        options: ['actions_artifact','private_drive']
+        default: 'actions_artifact'
+      drive_folder_id:
+        description: Private Drive folder ID containing manifest and parts
+        required: false
+      publish_private_diagnostics:
+        description: Explicitly permit public repository artifact publication for private input
+        type: boolean
+        default: false
       source_run_id:
         description: Existing Actions run holding verified GLB artifact
-        required: true
+        required: false
         default: '46991710695'
       source_artifact:
         description: Exact artifact name
-        required: true
+        required: false
         default: 'Ariadne-V340-Combined-GLB'
       source_sha256:
         description: SHA-256 of the input GLB (required for manual runs)
@@ -49,12 +62,20 @@ jobs:
       - name: Unit regressions
         run: python -m unittest discover -s tests -p test_ariadne_integrated_regression.py -v
       - name: Download verified historical smoke-test asset or selected checkpoint
+        if: inputs.source_mode != 'private_drive'
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.source_run_id || '46991710695' }}
           name: ${{ inputs.source_artifact || 'Ariadne-V340-Combined-GLB' }}
           path: incoming
+      - name: Restore authorized private Drive model
+        if: inputs.source_mode == 'private_drive'
+        env:
+          ARIADNE_DRIVE_ACCESS_TOKEN: ${{ secrets.ARIADNE_DRIVE_ACCESS_TOKEN }}
+          DRIVE_FOLDER: ${{ inputs.drive_folder_id }}
+          EXPECTED_SHA: ${{ inputs.source_sha256 }}
+        run: python scripts/ariadne_restore_private_drive.py --folder "$DRIVE_FOLDER" --sha256 "$EXPECTED_SHA" --out incoming
       - name: Resolve input without accepting ambiguous artifacts
         env:
           EXPECTED_SHA: ${{ inputs.source_sha256 }}
@@ -101,7 +122,7 @@ jobs:
       - name: Independent native pixel and calibrated view gate
         run: python scripts/ariadne_reference_gate.py --source-dir incoming --render-dir report/render --out report/reference_gate.json
       - name: Publish diagnostic evidence (not accepted release)
-        if: always()
+        if: always() && (inputs.source_mode != 'private_drive' || inputs.publish_private_diagnostics == true)
         uses: actions/upload-artifact@v4
         with:
           name: ariadne-integrated-diagnostic-${{ github.run_id }}
