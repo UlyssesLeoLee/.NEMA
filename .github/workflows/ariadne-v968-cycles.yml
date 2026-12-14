@@ -1,0 +1,69 @@
+name: Ariadne V968 Cycles diagnostic
+on:
+  push:
+    branches: [ariadne/v968-cycles]
+    paths:
+      - '.github/workflows/ariadne-v968-cycles.yml'
+      - 'ariadne/ci/v968_render.py'
+  workflow_dispatch:
+    inputs:
+      model_sha256:
+        description: SHA-256 of the exact authorized V967 GLB (overrides repository variable)
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: ariadne-v968-cycles
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      MODEL_URL: ${{ secrets.ARIADNE_V967_MODEL_URL }}
+      MODEL_SHA256: ${{ inputs.model_sha256 || vars.ARIADNE_V967_SHA256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check input configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$MODEL_URL" || ! "$MODEL_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            echo "::error::Set ARIADNE_V967_MODEL_URL secret to an authorized HTTPS direct GLB download and ARIADNE_V967_SHA256 variable to its exact digest."
+            exit 1
+          fi
+      - name: Restore and verify V967 input
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --output work/V967.glb "$MODEL_URL"
+          printf '%s  %s\n' "$MODEL_SHA256" work/V967.glb | sha256sum -c -
+          python3 -c 'import struct; f=open("work/V967.glb","rb"); magic,version,length=struct.unpack("<4sII",f.read(12)); f.seek(0,2); assert magic==b"glTF" and version==2 and length==f.tell(), "Invalid GLB"'
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - name: Render real GLB using Cycles
+        run: |
+          mkdir -p review
+          blender -b --python-exit-code 1 --python ariadne/ci/v968_render.py -- --model "$PWD/work/V967.glb" --sha256 "$MODEL_SHA256" --out "$PWD/review"
+      - name: Verify diagnostic outputs
+        run: |
+          python3 - <<'PY'
+          import pathlib,json
+          p=pathlib.Path("review")
+          imgs=list(p.glob("*.png"))
+          assert len(imgs)==15 and all(x.stat().st_size>1024 for x in imgs)
+          assert json.loads((p/"audit.json").read_text())["status"]=="RENDER_DIAGNOSTIC_ONLY"
+          PY
+      - name: Upload actual review renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V968-cycles-diagnostic
+          path: review/
+          if-no-files-found: warn
+          retention-days: 7
