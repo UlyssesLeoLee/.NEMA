@@ -1,0 +1,10 @@
+[package]
+name = "ariadne-native-pose-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+gvpe-runtime = { path = "../../vendor/physis/crates/gvpe-runtime" }
+gvpe-math = { path = "../../vendor/physis/crates/gvpe-math" }
+uai-core = { path = "../../vendor/rigin/uai-core" }

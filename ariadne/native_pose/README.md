@@ -1,0 +1,2 @@
+# Native pose proxy
+Pinned development commits from Physis and Rigin. Physis runs actual distance-joint stepping on a small leg proxy with V1053 segment lengths. Rigin uses actual OBJ ingestion; its pose pipeline is a stub at the pinned revision. No GLB is loaded, no private character mesh is committed, and no native full-body pose generation is claimed. V1053 GLB was computed separately by the local numerical adapter. This probe is strictly supplemental and not an artistic or whole-scene physics gate.

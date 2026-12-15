@@ -1,0 +1,34 @@
+name: Ariadne pinned Physis and Rigin native proxy
+on:
+  push:
+    branches: [ariadne/v1053-native-pose-probe]
+    paths: [".github/workflows/ariadne-native-pose-probe.yml", "ariadne/native_pose/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: UlyssesLeoLee/Physis
+          ref: 9379061a3105754f5712499798802929c293fe02
+          path: vendor/physis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: UlyssesLeoLee/Rigin
+          ref: d408d7975321a36bb018b4bc83f7f8e9311b03c2
+          path: vendor/rigin
+          persist-credentials: false
+      - name: Run native proxy
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C vendor/physis rev-parse HEAD
+          git -C vendor/rigin rev-parse HEAD
+          rustup toolchain install 1.98.1 --profile minimal
+          cargo +1.98.1 run --manifest-path ariadne/native_pose/Cargo.toml
