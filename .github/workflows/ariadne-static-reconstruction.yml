@@ -1,0 +1,166 @@
+name: Ariadne static reconstruction
+on:
+  push:
+    paths:
+      - 'model/ariadne/V1087/**'
+      - '.github/workflows/ariadne-static-reconstruction.yml'
+  pull_request:
+    paths:
+      - 'model/ariadne/V1087/**'
+      - '.github/workflows/ariadne-static-reconstruction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ariadne-static-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install PyYAML==6.0.2
+      - name: Validate immutable source and release gates
+        run: |
+          python - <<'PY'
+          import re, yaml
+          from pathlib import Path
+          c = yaml.safe_load(Path('model/ariadne/V1087/contract.yaml').read_text())
+          assert c['status'] == 'DIAGNOSTIC_NOT_ART_ACCEPTED'
+          for h in (c['baseline']['sha256'], c['candidate']['local_verified_sha256'], c['implementation']['sha256']):
+              assert re.fullmatch(r'[0-9a-f]{64}', h)
+          assert c['authority']['static_face_over_legacy_visemes'] is True
+          assert c['authority']['no_silent_fallback'] is True
+          assert c['authority']['no_metric_substitution_for_art'] is True
+          assert c['authority']['no_cross_track_geometry_write'] is True
+          assert c['validation']['body_morph_count'] == 0
+          assert c['validation']['release_approved'] is False
+          assert c['validation']['manual_art_acceptance'] == 'required'
+          assert c['validation']['required_full_spherical_views_for_release'] == 26
+          print('Static authority contract: PASS. Art release: NOT APPROVED.')
+          PY
+  rebuild:
+    if: github.event_name == 'workflow_dispatch'
+    needs: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the tested solver dependencies
+        run: python -m pip install PyYAML==6.0.2 numpy==2.3.5 scipy==1.17.0 numba==0.65.1 Pillow==12.3.0
+      - name: Download and authenticate version-pinned implementation and model source
+        env:
+          BUNDLE_URL: ${{ secrets.ARIADNE_BUNDLE_URL }}
+          SOURCE_URL: ${{ secrets.ARIADNE_SOURCE_URL }}
+          PART_URLS_JSON: ${{ secrets.ARIADNE_PART_URLS_JSON }}
+        run: |
+          mkdir -p work/implementation work/source out
+          python - <<'PY'
+          import hashlib, json, os, shutil, stat, urllib.parse, urllib.request, zipfile, yaml
+          from pathlib import Path
+          c = yaml.safe_load(Path('model/ariadne/V1087/contract.yaml').read_text())
+          def digest(path):
+              with open(path, 'rb') as f:
+                  return hashlib.file_digest(f, 'sha256').hexdigest()
+          def download(url, dest):
+              if urllib.parse.urlsplit(url).scheme != 'https':
+                  raise SystemExit('Only HTTPS source links are accepted.')
+              try:
+                  with urllib.request.urlopen(url, timeout=120) as r, open(dest, 'wb') as f:
+                      if urllib.parse.urlsplit(r.geturl()).scheme != 'https':
+                          raise ValueError('non-HTTPS redirect')
+                      shutil.copyfileobj(r, f, 8 * 1024 * 1024)
+              except Exception:
+                  raise SystemExit('Source download failed; check repository secrets and access.')
+          bundle = Path('work/bundle.zip')
+          download(os.environ['BUNDLE_URL'], bundle)
+          assert digest(bundle) == c['implementation']['sha256'], 'Implementation digest mismatch'
+          root = Path('work/implementation').resolve()
+          with zipfile.ZipFile(bundle) as z:
+              for entry in z.infolist():
+                  dest = (root / entry.filename).resolve()
+                  assert dest.is_relative_to(root)
+                  assert not stat.S_ISLNK(entry.external_attr >> 16)
+              z.extractall(root)
+          if os.environ.get('SOURCE_URL'):
+              download(os.environ['SOURCE_URL'], Path('work/source/source.bin'))
+              Path('work/source_path').write_text('work/source/source.bin')
+          elif os.environ.get('PART_URLS_JSON'):
+              urls = json.loads(os.environ['PART_URLS_JSON'])
+              manifest = json.loads((root / 'V1051_manifest.json').read_text())
+              for part in manifest['parts']:
+                  name = part['name']
+                  assert Path(name).name == name
+                  target = Path('work/source') / name
+                  download(urls[name], target)
+                  assert target.stat().st_size == part['bytes'] and digest(target) == part['sha256'], 'Part digest mismatch'
+              Path('work/source_path').write_text('work/source')
+          else:
+              raise SystemExit('Set ARIADNE_SOURCE_URL or ARIADNE_PART_URLS_JSON. No fallback source is allowed.')
+          PY
+      - name: Restore and verify exact V1086 parent
+        run: |
+          python work/implementation/prepare_source.py --source "$(cat work/source_path)" --output work/Ariadne_V1086_StaticAuthority_Diagnostic.glb
+      - name: Independently reconstruct face and torso; render diagnostic views
+        run: |
+          python work/implementation/V1087_refine.py --input work/Ariadne_V1086_StaticAuthority_Diagnostic.glb --output-dir out
+      - name: Validate actual GLB and diagnostic evidence
+        run: |
+          python - <<'PY'
+          import hashlib, json, struct, yaml
+          from pathlib import Path
+          c = yaml.safe_load(Path('model/ariadne/V1087/contract.yaml').read_text())
+          a = json.loads(Path('out/V1087_audit.json').read_text())
+          p = Path('out') / c['candidate']['file']
+          assert a['status'] == 'DIAGNOSTIC_NOT_ART_ACCEPTED'
+          assert a['source_sha256'] == c['baseline']['sha256']
+          with p.open('rb') as f:
+              assert hashlib.file_digest(f, 'sha256').hexdigest() == a['candidate_sha256']
+              f.seek(0)
+              magic, version, length = struct.unpack('<4sII', f.read(12))
+              assert magic == b'glTF' and version == 2 and length == p.stat().st_size
+              n, kind = struct.unpack('<II', f.read(8))
+              assert kind == 0x4e4f534a
+              j = json.loads(f.read(n))
+          body = j['meshes'][j['nodes'][235]['mesh']]
+          assert not any(q.get('targets') for q in body['primitives'])
+          assert not body.get('weights') and not j['nodes'][235].get('weights')
+          assert a['body_morph_count'] == 0
+          assert a['hand_max_delta_mm'] <= 0.001 and a['outside_region_max_delta_mm'] <= 0.001
+          assert a['actual_body_strain']['reversals'] == 0
+          face = a['face']
+          lo, hi = c['validation']['face_area_ratio']
+          assert face['max_delta_mm'] > 0 and face['strain']['reversals'] == 0
+          assert lo <= face['strain']['area_ratio'][0] <= face['strain']['area_ratio'][1] <= hi
+          t = a['torso_trial']
+          lo, hi = c['validation']['torso_area_ratio']
+          assert t['integrated'] and t['max_delta_mm'] > 0 and t['strain']['reversals'] == 0
+          assert lo <= t['strain']['area_ratio'][0] <= t['strain']['area_ratio'][1] <= hi
+          assert t['body_cloth_intersections_trial'] <= t['body_cloth_intersections_before']
+          assert t['self_intersections_trial'] <= t['self_intersections_before']
+          assert t['negative_gap_samples'] == 0
+          for name in ('V1087_face_comparison.png', 'V1087_torso_comparison.png'):
+              assert (Path('out') / name).stat().st_size > 0
+          print('Local diagnostic gates passed; no full collision, 26-view, dynamic, or art release approval.')
+          PY
+      - name: Upload diagnostic candidate and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ariadne-V1087-Diagnostic-NOT-ART-ACCEPTED
+          path: out/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Remove private inputs
+        if: always()
+        run: rm -rf work
