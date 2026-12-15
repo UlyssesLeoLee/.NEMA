@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "active": "model/authority/Ariadne_Active.yaml",
+  "active_version": "V1039_SCOPED_DEVELOPMENT",
+  "active_sha256": "80ae66ddbe82856f54b1482c218a51b674dec507240ab8b888170f717727250d",
+  "historical_yaml_git_blobs": {
+    "model/V842_R5/Ariadne_V842_R5_Complete_Authority.yaml": "89344b526937c77f4044b99ed55b2fceae5f9b49",
+    "model/V846/Ariadne_V846_Complete_Authority.yaml": "c2b4b33b97225f1b78b8fad9f23795ddc8a65eeb",
+    "model/V847/Ariadne_V847_Complete_Authority.yaml": "64b3a75db357cea1304361a122050d79d078dde8",
+    "model/V848/Ariadne_V848_Complete_Authority.yaml": "50f10b9d9049b88135e3cc2fab51ef2f153083b7",
+    "model/V850/Ariadne_V850_Complete_Authority.yaml": "6ba7be56ce73520c0fe733277261f4b039acd8e4",
+    "model/V881_Subcutaneous_Facial_Anatomy/V881_Anatomy_Refinement.yaml": "c5ee67b5f8f470904e973622a84428d7687ed8c7",
+    "model/V882/V882_Anatomy_Refinement.yaml": "7800cef2102cff905e04bbb42c6a02a21df3aeae",
+    "model/V884_IvoryGold_Couture_StyleTransfer/Ariadne_V884_Style_Transfer_Contract.yaml": "bcf098d37276f5fb2fe6373257cce6f4a5c43323",
+    "model/anchors/Ariadne_V880_Body_Anchor_Contract.yaml": "812bb4f67a65348a174a26ea83a997fc63482477"
+  },
+  "historical_only_branches": [
+    "ariadne/v968-cycles"
+  ],
+  "legacy_fixture": "model/anchors/Ariadne_V880_Body_Anchor_Contract.yaml"
+}

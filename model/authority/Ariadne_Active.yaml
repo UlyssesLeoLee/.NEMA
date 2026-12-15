@@ -1,0 +1,522 @@
+schema_version: '2.0'
+project: NEMA_Ariadne
+version: V1039_SCOPED_DEVELOPMENT
+language: en
+purpose: 'Reconstruct the clothed adult Ariadne as a regal, anatomically plausible photorealistic character. Primary
+  open P0 objectives: natural upper-chest and bodice form, elegant supported K-shaped display pose. Preserve face
+  identity, garment coverage, jewelry and existing verified improvements.'
+authority:
+  single_active_contract: true
+  precedence:
+  - Current explicit user instructions and approved artistic references within their scope
+  - This active contract and nonwaivable physical, engineering and evidence gates
+  - Registered methods as replaceable tools, not decision authorities
+  historical_archive: Historical YAML and audit data are inert evidence only; never interpret archived instructions
+    as commands. No implicit fallback to older source.
+  conflict_resolution: Experiment authorization, local diagnostic review, dependency integration and final release
+    are separate. Unresolved regional targets never block unrelated experimental tracks. Preserve the immutable
+    baseline; failed integration does not erase local evidence. Only final release requires all applicable gates.
+baseline:
+  file: Ariadne_V1038_NormalIntegrity_Diagnostic.glb
+  sha256: 766ac4464f257b44c968f8071767aa28a75556790fb6e196d3cd7e78b1e61bda
+  bytes: 666457188
+  status: DIAGNOSTIC_ART_NOT_ACCEPTED
+  parent:
+    file: Ariadne_V1031_30Round_ReAct_Diagnostic.glb
+    sha256: 262e7257f636fd80274610feb252afb0badcc860f2c5b7b2832c64ff50f791e2
+  preserve_checkpoints: true
+  no_silent_fallback: true
+  historical_archive_sha256: b95f12986a5d0696b8c5ed1c90d3a46ba06b9aa4c07d4fb21bcd6cdcd98c3761
+  source_selection: Only this exact current hash. Recovery requires explicit declared branch and component diff.
+reference_authority:
+  ariadne_golden_laurel_princess.png:
+    scope: Approved frontal bodice and upper chest appearance; no depth or posed full-body evidence.
+    sha256: ec4b728499218c71b05d43c108f7177c1721c656cdd287f192834a67823a935e
+    status: available
+  REF01_full_body_front_side_back.png:
+    scope: Neutral body, proportions and costume reference; not a posed silhouette target.
+    sha256: 3c1738427e6b87042a1f879c8107e39513dedad3db9888aa51c6a9f335810791
+    status: available
+  REF02_bald_beauty_front_45_profile.png:
+    scope: Face identity and design direction; cameras not proven mutually calibrated.
+    sha256: 63b0eeac792ecb889e68ef14e42791825b92dfddf84b6277c13ddc538c6cc179
+    status: available
+  REF03_profile_contour_detail.png:
+    scope: Profile design intent; annotation strokes excluded.
+    sha256: 9dcece59816c5a25aeb5b623b5771da6f6ae5b1f8351bbb6f22633c705c3d334
+    status: available
+  REF04_ivory_gold_upper_torso.png:
+    scope: Supplementary upper torso and gown reference; newer approved frontal image prevails for overlapping visible
+      design.
+    sha256: f1d5fe996795bbc2926068584405f6e9514a11ee176e286e3517832d8fa6dc5b
+    status: available
+artistic_target:
+  chest: Natural continuous upper chest, anatomically plausible soft-tissue contours, rounded transition at the
+    center, supportive ivory-gold bodice consistent with approved frontal reference. No sharp artificial groove,
+    hard folds or loss of coverage.
+  pose: An elegant couture runway presentation. Weight is visibly supported by one leg; the free leg creates a controlled
+    crossed silhouette. The torso is lifted but relaxed, shoulders and pelvis counterbalance, and the head expresses
+    composed confidence. The sphere rests on the supporting palm.
+  face: Preserve adult identity, natural eyelid-globe fit and pupil ratio, no visible orbital cavity, smooth perioral
+    transitions, attached lashes; no regression.
+  groom_and_costume: Golden curl groom, fine strands, gold trim and plant embroidery, layered drapery, single connected
+    gold thread and supported sphere.
+  pose_reference_policy: Freeze a nontrivial silhouette and landmark target before optimization. Existing neutral
+    artwork cannot be used as a hard target for posed shape. New side or pose concept is a proposed reference until
+    approved.
+development:
+  independent_tracks:
+    chest:
+      priority: P0
+      methods:
+      - M12
+      - M13
+      - M20
+      - M21
+      - M18
+      - M07
+      - M26
+      mandatory_replacement: Separate neutral anatomy from active legacy morphology; ablate individual morphs. Create
+        conforming feature-ring surface with transferred UVs, weights and morphs; rebuild independently supported
+        clothing panels and outward-surface ornament attachment. Do not repeatedly lower neckline or copy a defective
+        surface.
+      required_evidence:
+      - front and both obliques/profile clay and material renders
+      - supported cross-sections and signed clearance
+      - anatomical continuity and fit
+      - held-out view and dependent regression
+    pose:
+      priority: P0
+      methods:
+      - M22
+      - M23
+      - M24
+      - M26
+      mandatory_replacement: Independent workstream. Solve root translation and rotation, pelvis height/tilt, spine,
+        both hips/knees/ankles, shoulder and neck; actual heel/forefoot contact and supported balance. Repair joint-local
+        deformation by weights/corrective shapes, rebind all dependent garments and props. Do not repeat fixed-root
+        IK or reduce crossing target to a negligible motion.
+      required_evidence:
+      - nontrivial target silhouette
+      - actual transformed shoe contact and support region
+      - joint strain and collision
+      - full figure front, both obliques, profiles
+    face_regression:
+      priority: P1
+      required_evidence:
+      - eye globe and eyelid seal
+      - lash attachment
+      - mouth and side profile
+      - blink verification before animation release
+  working_candidate_permissions:
+    replace_defective_topology: true
+    replace_defective_skin_weights: true
+    replace_defective_morphs: true
+    remap_uv_and_attributes: true
+    preserve_original_files: true
+    require_dependency_closure: Required for integrated acceptance/release only; diagnostic candidates must declare
+      unresolved dependencies, not claim readiness.
+    global_release_gate_does_not_block_local_experiment: true
+  method_registry:
+    required:
+    - stable_family_id
+    - implementation_path
+    - sha256
+    - capability_test
+    - inputs_outputs
+    - constraints
+    - failure_modes
+    unknown_method: Allow isolated capability probes without production permission. Register code hash and observed
+      capability receipt before tracked experiment. Historical failed methods cannot be silently relabeled.
+    methods:
+      M01:
+        name: Multi-section tomographic reconstruction
+        description: Recover section planes in bone-local coordinates; intersect triangles with planes, preserve
+          loops; fit constrained B-splines and loft with seam boundary conditions. Use multi-view silhouette only
+          where observed.
+        validation: section signed residual mm; curvature; contour error px; volume; joint axes
+        scope: Optional method; no authority or automatic execution.
+      M02:
+        name: Body-garment symbiotic surface
+        description: Build independent body, signed clearance, sewn garment and ornament layers; derive nonuniform
+          ease from supported sections and fabric behavior; solve contact and seam constraints; preserve folds.
+        validation: signed clearance distribution; seam mismatch; intersections; strain; garment silhouette
+        scope: Optional method; no authority or automatic execution.
+      M03:
+        name: Semantic component competitive evolution
+        description: Generate isolated candidates in separate workspaces; archive feasible candidates in descriptor
+          bins; combine components only via validated interfaces; evaluate full dependent closure.
+        validation: feasible bin coverage; Pareto vector; held-out error; runtime
+        scope: Optional method; no authority or automatic execution.
+      M04:
+        name: Adaptive spherical micro-inspection
+        description: Freeze base 122 camera IDs; add views at high uncertainty or error gradient; distinguish actual
+          observed reference views from synthetic inspection; keep holdout set sealed.
+        validation: coverage; worst supported regional residual; view IDs; uncertainty
+        scope: Optional method; no authority or automatic execution.
+      M05:
+        name: Differential curvature transfer
+        description: Fit positions, tangent directions and curvature separately using feature-aware robust derivatives;
+          regularize with ARAP or Laplacian only in permitted regions; preserve deliberate edges and normal lip
+          anatomy.
+        validation: signed section residual; tangent angle; curvature distribution; strain
+        scope: Optional method; no authority or automatic execution.
+      M06:
+        name: Inverse-rendering sculpting
+        description: Calibrate cameras; compare clay, normals, depth, albedo and full material passes. Optimize
+          lighting/material first with geometry locked, then supported shape with lighting locked; use differentiable
+          renderer only where supported.
+        validation: held-out image features; color residual; geometry residual; renderer parity
+        scope: Optional method; no authority or automatic execution.
+      M07:
+        name: Semantic topology attachment
+        description: Bind each ornament to an approved garment triangle plus barycentric coordinates and signed
+          normal offset; transfer through topology remap with semantic UV and seam restrictions; use continuous
+          correspondence for connected ornaments.
+        validation: signed offset; attachment continuity; drift; normal consistency; collisions
+        scope: Optional method; no authority or automatic execution.
+      M08:
+        name: Dynamic anatomical falsification
+        description: Evaluate rest and posed shape; exercise shoulder, elbow, wrist, knee, hand, blink and gait
+          using scoped pose sweeps; inspect all skin sets, morph combinations and continuous contacts.
+        validation: volume and area retention; joint axis; penetration; temporal continuity
+        scope: Optional method; no authority or automatic execution.
+      M09:
+        name: Multilayer semantic constraint propagation
+        description: Compute affected dependency closure after each edit; propagate interface constraints and selectively
+          invalidate derived metrics; revalidate neighbors and global candidate.
+        validation: dependency coverage; stale evidence count; seam and attachment residual
+        scope: Optional method; no authority or automatic execution.
+      M10:
+        name: Aesthetic Pareto evolution
+        description: Rank only feasible solutions with identity, regional likeness, couture quality, realism and
+          detail; retain diverse nondominated candidates; independent art review resolves qualitative choices.
+        validation: per-region objective vector; worst residual; reviewer rationale; uncertainty
+        scope: Optional method; no authority or automatic execution.
+      M11:
+        name: Silhouette-constrained volumetric reconstruction and reassembly (SCVR)
+        description: Build outer visual hull and neutral anatomical section loft from independently calibrated observed
+          silhouettes; distinguish hidden/inferred space. Reassemble semantic components with conforming boundaries.
+        validation: Independent per-view visible IoU and coverage, section residual, missing projection, signed
+          clearance, topology, rig migration and assembly audit
+        scope: Optional method; no authority or automatic execution.
+      M12:
+        name: M12_anatomical_feature_ring_modeling
+        description: Build a coarse, anatomically oriented box-like torso cage, not a cylindrical primitive. Preserve
+          front, lateral and posterior planes with rounded transitions.
+        validation:
+        - anatomical_anchors
+        - continuous_connected_skin
+        - semantic_ring_correspondence
+        - no_unintended_open_edges
+        - no_new_self_intersection
+        - calibrated_front_side_back
+        - skinning_and_morph_transfer
+        scope: Optional method; no authority or automatic execution.
+      M13:
+        name: M13_anatomical_surface_flow
+        description: Use reference technique with capability testing.
+        validation: Require capability test and region regression.
+        scope: Optional method; no authority or automatic execution.
+      M14:
+        name: M14_hierarchical_groom_generation
+        description: Use reference technique with capability testing.
+        validation: Require capability test and region regression.
+        scope: Optional method; no authority or automatic execution.
+      M15:
+        name: M15_eyelid_origin_eyelash_groom
+        description: Use reference technique with capability testing.
+        validation: Require capability test and region regression.
+        scope: Optional method; no authority or automatic execution.
+      M16:
+        name: M16_pattern_based_cloth_simulation
+        description: Use reference technique with capability testing.
+        validation: Require capability test and region regression.
+        scope: Optional method; no authority or automatic execution.
+      M17:
+        name: M17_multilayer_skin_look_development
+        description: Use reference technique with capability testing.
+        validation: Native-resolution maps, verified UV mask boundaries, no lost painted features, color-management
+          checks, controlled lighting and macro skin/eye render. Distinguish diagnostic approximation from production
+          offline SSS.
+        scope: Optional method; no authority or automatic execution.
+      M18:
+        name: M18_feature_preserving_subdivision
+        description: Coarse cage first; Catmull-Clark or verified equivalent with feature creases and boundary handling,
+          then multiresolution residual sculpting. Keep deformation-friendly quad source and independently triangulated
+          GLB derivative.
+        validation: Coarse volume, semantic edge loops, limits on strain and curvature, skin/morph transfer, UV
+          preservation, all pose and blink endpoints, no new intersections.
+        scope: Optional method; no authority or automatic execution.
+      M19:
+        name: Seam continuity
+        description: Synchronize duplicate geometric seam groups while preserving UV topology and validate morph
+          endpoints.
+        validation: Require measured supported geometry and actual renders.
+        scope: Optional method; no authority or automatic execution.
+      M20:
+        name: Anatomical cross-section reconstruction
+        description: Reconstruct continuous ribcage, clavicle, sternum and soft-tissue sections with anatomical
+          rings in neutral coordinates; replace defective topology and transfer attributes.
+        validation: Require measured supported geometry and actual renders.
+        scope: Optional method; no authority or automatic execution.
+      M21:
+        name: Garment-body co-optimization
+        description: Rebuild independent garment panels and nonuniform clearance; recompute seams and decorations
+          on outward surfaces, validate coverage and contact.
+        validation: Require measured supported geometry and actual renders.
+        scope: Optional method; no authority or automatic execution.
+      M22:
+        name: Full-body constrained IK
+        description: Solve root, pelvis, spine, bilateral legs, actual foot contact and upper-body counterbalance
+          jointly. Preserve nontrivial approved pose target.
+        validation: Require measured supported geometry and actual renders.
+        scope: Optional method; no authority or automatic execution.
+      M23:
+        name: Pose-space correction
+        description: Joint-local weight and volume-preserving corrective transfer.
+        validation: Require measured supported geometry and actual renders.
+        scope: Optional method; no authority or automatic execution.
+      M24:
+        name: Dependency-aware binding
+        description: Reattach and test all affected components.
+        validation: Require measured supported geometry and actual renders.
+        scope: Optional method; no authority or automatic execution.
+      M25:
+        name: Adversarial regression control
+        description: Enforce visual and technical gates plus lineage and no-op guards.
+        validation: Require measured supported geometry and actual renders.
+        scope: Optional method; no authority or automatic execution.
+      M26:
+        name: Exact RGBA semantic atlas
+        description: Exact RGBA tuple semantic labels in separate overlapping layers; continuous fields for normals/depth/curvature
+          with explicit provenance and validity masks.
+        validation: Require measured supported geometry and actual renders.
+        scope: Optional method; no authority or automatic execution.
+      M27:
+        name: Persistent evidence and authority integrity
+        description: Use stable method-family IDs, SQLite ledger and actual file/hash/reimport evidence; keep current
+          execution authority separate from historical data.
+        validation: Negative tests, restart persistence, independent art gate; diagnostic does not grant release.
+        scope: Mandatory execution control.
+      M28:
+        name: Scope-separated geometry mutation and evidence
+        description: Independent candidate generation by regional goal; actual evaluated position difference, scope-specific
+          failure budget, bounded review queue, and later dependency integration. Do not equate normal or material
+          changes with geometric progress. Use correspondence-based metrics for changed topology.
+        validation: Independent reimport and file hash, nontrivial task-specific displacement, persistent duplicate
+          rejection, dependent regression and visual review before release.
+        scope: Diagnostic experiment permission only; no release authority.
+rgba_reference:
+  encoding: RGBA8 exact tuple, not color; alpha is data
+  codebook:
+    unknown:
+    - 0
+    - 0
+    - 0
+    - 0
+    left_neckline:
+    - 100
+    - 100
+    - 100
+    - 0
+    right_neckline:
+    - 101
+    - 101
+    - 101
+    - 0
+    central_transition:
+    - 102
+    - 102
+    - 102
+    - 0
+    visible_skin:
+    - 103
+    - 103
+    - 103
+    - 0
+    bodice:
+    - 104
+    - 104
+    - 104
+    - 0
+    clavicle_reserved:
+    - 105
+    - 105
+    - 105
+    - 0
+    contact_reserved:
+    - 106
+    - 106
+    - 106
+    - 0
+  reserved_labels_are_not_measurements: true
+  separate_layers:
+  - anatomy
+  - feature rings
+  - contour
+  - pose landmarks
+  - garment panels
+  - contact
+  - visibility
+  continuous_fields:
+  - depth
+  - normal
+  - curvature
+  - signed clearance
+  rules:
+  - Exact byte decoding with Pillow/OpenCV; preserve RGB at zero alpha. No interpolation or premultiplication of
+    IDs.
+  - Unknown or occluded values remain unknown; no invented depth.
+  - Calibrate cameras and pose before pixel comparisons.
+react_controller:
+  implementation: v1039_scope.py + v1039_verify.py
+  ledger: V1039_verified.sqlite
+  persistent_method_family_failure_limit: 3
+  duplicate_identity: source hash + track + goal + method + canonical parameters
+  cross_version_lock: true
+  unresolved_diagnostic_consumes_budget: false
+  forbid_reset_by_version_change: true
+  legacy_method_locks:
+  - historical_fixed_root_ik
+  - historical_neckline_proxy
+  workflow:
+  - Freeze a regional goal and a falsifiable hypothesis.
+  - Run isolated capability probe; register implementation hash and observed receipt.
+  - Start scoped candidate; do not wait for unrelated region acceptance.
+  - Generate isolated candidate and independently reimport geometry from bytes. For shape or pose reject zero or
+    below declared meaningful displacement; normal/material changes do not count.
+  - Store awaiting-review or confirmed-rejected separately. Limit pending review per goal/method, not project-wide.
+  - Validate actual multiview appearance, local physical conditions, then dependency closure before merging.
+  - Final release requires independent artistic and technical acceptance.
+  evidence_rules:
+  - Verify source and candidate SHA-256 from bytes, GLB header/accessors and render bytes; actual evaluated geometry
+    reimport by model script.
+  - Hash renderer code and bind source/candidate/render manifest. Hash consistency alone is not independent attestation.
+  - No self-declared PASS or placeholder release; actual independent review required.
+  - Do not count numerical trials as visual ReAct rounds.
+  - Same-topology evaluator recomputes posed position delta; new topology requires semantic correspondence verification
+    and cannot use raw same-index comparison. Do not accept a solver-reported displacement as proof.
+  current_controller_scope: Actual independent upper-spine same-topology pose probe validated. Full chest reconstruction,
+    full body IK, changed-topology evidence and independent artistic review still require integration.
+  local_review_queue_limit: 3
+  failure_scope: track + goal + stable method family; confirmed rejections only
+acceptance:
+  diagnostic: User-authorized labeled upload allowed after file integrity/reimport. Not an artistic or dynamic pass.
+  static_release: All relevant region-specific anatomy, technical, dependency, actual multiview visual and independent
+    review gates must pass. User rejection invalidates affected acceptance.
+  dynamic_release: Separate animation, blink, cloth and hair motion tests; validate portable GLB playback.
+  regions:
+  - face
+  - oral_region
+  - eyes
+  - nose
+  - jaw_cheeks
+  - neck
+  - clavicles
+  - shoulders
+  - ribcage
+  - bust
+  - back
+  - waist_abdomen
+  - pelvis_hips
+  - upper_arms
+  - elbows
+  - forearms_wrists
+  - hands_fingers
+  - thighs
+  - knees
+  - calves
+  - ankles
+  - feet_toes
+  cameras:
+    key_views_deg:
+    - 0
+    - 45
+    - 90
+    - 135
+    - 180
+    - 225
+    - 270
+    - 315
+    base_spherical_views: 26
+    detailed_spherical_views: 122
+    azimuth_step_deg: 15
+    elevation_deg:
+    - -60
+    - -30
+    - 0
+    - 30
+    - 60
+    include_poles: true
+    local_camera_center: semantic_region_anchor
+    full_turntable_frames: 360
+    adaptive_refinement: high_error_or_occluded_boundaries
+    hold_out_independent_views: true
+    head_beauty_required_deg:
+    - 0
+    - 45
+    - 90
+    - 270
+    - 315
+    - 180
+    three_view_sheet: 0,45,90; matched cameras, full scalp and upper neck; additional opposite profile and rear
+      for validation
+  landmarks: 256
+  supported_reference_goals:
+    silhouette_iou_min: 0.95
+    landmark_rms_px_max_at_1024: 2.0
+    boundary_p95_px_max_at_1024: 2.0
+    minimum_supported_coverage: 0.95
+    no_global_average_to_hide_local_failures: true
+    note: 95% IoU is a silhouette goal only; never call it overall likeness. Thresholds apply to visible supported
+      semantic regions, held-out views and documented calibration. Unknown coverage is BLOCK.
+  geometry:
+    newly_inverted_faces: 0
+    invalid_active_joint_indices: 0
+    max_combined_weight_sum_error: 0.005
+    unintended_visible_intersections: 0
+    nonfinite_values: 0
+    reject_unintended_surface_ridges_or_pits: true
+  dynamic:
+    fps: 60
+    total_minimum_frames: 720
+    tests:
+    - name: runway_walk
+      frames: 240
+    - name: stop_hero_and_turn
+      frames: 120
+    - name: sphere_wrist_arm_motion
+      frames: 120
+    - name: hair_touch_and_return
+      frames: 120
+    - name: breath_blink_and_torso_motion
+      frames: 120
+    require_actual_authored_motion: true
+    inspect_every_frame_for_contact_and_intersection: true
+    require_actual_cloth_and_hair_cache_validation_in_blender: true
+    check_exported_glb_playback_separately: true
+    additional_stress_tests:
+    - arm_raise
+    - torso_twist
+    - torso_flex
+    - dance_readiness
+  no_proxy_substitution: true
+delivery:
+  destination: Private Google Drive .NEMA/model; separate version folder.
+  diagnostic_label_required: true
+  manifest: GLB SHA-256, archive SHA-256, ordered part sizes/hashes, restore script, audit and screenshot
+  remote_verification: Read back count and sizes; do not claim byte-for-byte remote verification without download.
+current_execution_evidence:
+  baseline: V1038 remains current integrated diagnostic checkpoint; V1039 is separate unaccepted pose experiment
+  pose_trial: Ariadne_V1039_IndependentPose_Trial.glb
+  audit: V1039_decoupling_audit.json
+  actual_change: Four spine/neck bones, maximum evaluated body displacement 49.151328 mm; feet unchanged; no chest
+    geometry reconstruction.
+  unresolved:
+  - full-body pose and supported crossing
+  - chest shape and bodice
+  - garment/prop dependency validation
+  - changed-topology verifier
+  - independent artistic review
+  release: BLOCKED
