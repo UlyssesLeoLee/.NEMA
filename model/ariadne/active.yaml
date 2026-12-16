@@ -1,0 +1,68 @@
+schema_version: '2.1'
+project: NEMA_Ariadne
+version: V1092_ACTIVE_DECOUPLING
+status: RESEARCH_BLOCKED_NOT_ART_ACCEPTED
+authority:
+  user_and_approved_art: primary
+  specialized_orbital_bodice_contract: remains_art_authority
+  historical_replay: not_active_authority
+  old_topology: replaceable
+  fixed_solver: prohibited_as_authority
+  fixed_displacement_as_acceptance: prohibited
+  metric_substitution_for_art: prohibited
+  source_hash_required: true
+  no_silent_fallback: true
+  preserve_unrelated_geometry: true
+  no_legacy_viseme_backdrive: true
+baseline:
+  version: V1091
+  sha256: 27413f226b577f5d2f724459a4cf2b393e8118a09ea39bae89ff5c1514f8c702
+  bytes: 789182060
+historical_replay:
+  contract: model/ariadne/V1091/contract.yaml
+  purpose: reproduce_one_historical_experiment_only
+  cannot_select_future_methods: true
+tracks:
+  orbital_geometry:
+    state: BLOCKED
+    next_method: lower_lid_feature_loop_reconstruction_and_fresh_normals
+    required_evidence: [independent_surface, eyelid_globe_contact, actual_clay_views, actual_material_views]
+  orbital_material:
+    state: REJECTED
+    rejected_candidate_sha256: eb8b00c88165006746b8b229bc7464c80aa1da83e0c06cd90695aa10e01dd77e
+    reason: intensified_pigment_but_more_visible_patch_artifacts
+    required_evidence: [smooth_transition, local_dark_tone, outside_mask_unchanged, neutral_light_review]
+  torso_anatomy:
+    state: BLOCKED
+    next_method: absolute_reference_driven_feature_surface_and_medial_contact
+    required_evidence: [upper_pole_curvature, bilateral_balance, medial_contour, profile_projection, nonpenetration]
+  bodice:
+    state: BLOCKED
+    next_method: independent_cup_panels_with_uv_and_skinning_transfer
+    required_evidence: [panel_topology, support_geometry, collision_report, ornament_attachment]
+  reference:
+    state: BLOCKED
+    next_method: calibrated_visible_region_comparison_with_uncertainty
+    required_evidence: [camera_calibration, reference_masks, held_out_views]
+method_policy:
+  rejected_methods_are_inert: true
+  candidate_geometry_can_change_within_track: true
+  changed_geometry_requires_physical_checks: true
+  garment_failure_does_not_invalidate_isolated_body_trial: true
+  garment_failure_blocks_integration: true
+  independent_art_and_physics_gates: true
+  max_ineffective_rounds_before_method_replacement: 3
+  do_not_reduce_art_target_to_fit_old_topology: true
+execution:
+  private_source_access: BLOCKED
+  full_current_solver: NOT_IMPLEMENTED
+  source_secret_name: ARIADNE_V1091_REBUILD_CONFIG
+  public_artifacts: numeric_diagnostics_only
+  full_cloud_rebuild: NOT_RUN
+release:
+  full_collision: NOT_RUN
+  full_pbr: NOT_RUN
+  spherical_views_required: 26
+  calibrated_multiview: NOT_RUN
+  artistic_acceptance: NOT_ACCEPTED
+  approved: false

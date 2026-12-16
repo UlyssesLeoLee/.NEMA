@@ -1,0 +1,53 @@
+schema_version: '3.0'
+project: NEMA_Ariadne
+version: V1093_LOCAL_CAMPAIGN
+status: DIAGNOSTIC_NOT_ART_ACCEPTED
+source:
+  version: V1091
+  sha256: 27413f226b577f5d2f724459a4cf2b393e8118a09ea39bae89ff5c1514f8c702
+  exact_local_recovery: PASS
+experiments:
+  face:
+    sha256: e8884445519f8a1abe6f18b0dcba895d6e4b8c0943c69f7123fbd0ff42180a48
+    decision: REJECTED
+    geometry_integrated: false
+    strain_area_ratio: [0.3937916208005516, 1.9964989944056153]
+    reason: excessive_strain_and_worsened_orbital_shading
+    topology_replacement: NOT_DONE
+  bodice:
+    sha256: fd6893e4c7576201bd54c6b0fd14771ec3ca50c36953d54dfdb5ed9884d39612
+    decision: DIAGNOSTIC_ONLY
+    topology_vertices: [6912, 12288]
+    topology_triangles: [13536, 24192]
+    skin_weight_sum_max_error: 1.7881393432617188e-07
+    anterior_samples: 18841
+    negative_samples: 0
+    strict_local_non_coplanar_intersections: 0
+    minimum_sample_gap_mm: 1.3038304138475454
+    scope: reparameterized_single_layer_shell_not_new_sewn_patterns
+    body_geometry: unchanged
+    artistic_acceptance: NOT_ACCEPTED
+  atlas:
+    actual_upper_body_semantic_id_depth_pairs: 26
+    png_lossless_roundtrip: PASS
+    scope: heuristic_semantics_not_calibrated_original_art
+artifact:
+  filename: Ariadne_V1093_diagnostic_campaign.zip
+  bytes: 10558479
+  sha256: 7a0c335b62098e625315f624c967005b750ec7b381dd23a1f1e0b965de84d356
+  recovery_requires_exact_v1091: true
+cloud:
+  prior_run_id: 49675979380
+  policy_tests: PASS
+  active_readiness: FAIL
+  actual_cloud_rebuild: NOT_RUN
+  private_source_access: BLOCKED
+  full_structural_solver: NOT_IMPLEMENTED
+release:
+  baseline_remains_v1091: true
+  new_body_reconstruction: NOT_DONE
+  full_collision: NOT_RUN
+  full_pbr: NOT_RUN
+  dynamic_validation: NOT_RUN
+  full_assembly: NOT_RUN
+  approved: false

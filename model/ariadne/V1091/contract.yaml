@@ -1,0 +1,65 @@
+schema_version: '2.0'
+project: NEMA_Ariadne
+version: V1091_ORBITAL_BODICE_DIAGNOSTIC
+status: DIAGNOSTIC_NOT_ART_ACCEPTED
+authority:
+  current_user_and_approved_art: primary
+  historical_topology: replaceable
+  static_face_over_legacy_visemes: true
+  no_silent_fallback: true
+  no_cross_track_geometry_write: true
+  no_metric_substitution_for_art: true
+  no_reducing_body_target_to_fit_old_bodice: true
+  original_full_specialized_contract_remains_release_authority: true
+baseline:
+  version: V1090
+  file: Ariadne_V1090_ReferenceContour_Diagnostic.glb
+  sha256: 76fda87ebd9179b7ff35375e7388f29817235f6f5a36c66bb764126c4717beeb
+  bytes: 782539624
+  recovery_base_sha256: cf9abe9c4216e3e011c151ef168fd277f4e32e0deaada118f6e0f9a36f0baee7
+candidate:
+  file: Ariadne_V1091_Diagnostic.glb
+  local_verified_sha256: 27413f226b577f5d2f724459a4cf2b393e8118a09ea39bae89ff5c1514f8c702
+  bytes: 789182060
+bundles:
+  v1090_sha256: a213cc37e626b931b84981cb745836f97daaacf02b412e1cd5631656746c92e7
+  v1091_sha256: fec628e41f0625e8d9a0dd45328c88b12dddab116e0291ec2455c2490f12ff57
+  v1051_manifest_sha256: 4c7dc6fd082ba694592194b91b3a42ff08d2f75de2bfde244d6264cfe1d2490f
+  reference_crop_sha256: 603192ac68fe3f9a3021a45ccca9d9a3ca6ff759598c07cf3af3e59953070630
+tracks:
+  orbital:
+    actual_method: geometry_guided_barycentric_UV_feathering_and_CIELAB
+    preserve_geometry: true
+    outside_uv_pixels_unchanged: true
+    normal_and_ao_unchanged: true
+    orbital_geometry_reconstruction: pending
+  torso:
+    actual_method: independent_body_target_and_tensor_bspline_front_panel_refit
+    body_target_mm_min: 8.8
+    body_target_mm_max: 9.0
+    body_area_ratio: [0.65, 1.50]
+    garment_area_ratio: [0.55, 1.65]
+    minimum_sample_gap_mm: 1.49
+    strict_local_intersections: 0
+    independent_panel_retopology: pending
+    physical_soft_tissue_contact: pending
+  reference:
+    normalized_neckline_proxy_only: true
+    no_neckline_regression: true
+    camera_calibration: pending
+validation:
+  body_morph_count: 0
+  face_hand_max_delta_mm: 0.001
+  required_spherical_views: 26
+  full_collision: pending
+  full_pbr: pending
+  dynamic_retarget: pending
+  manual_art_acceptance: pending
+  release_approved: false
+ci:
+  missing_credentials: fail_explicitly
+  private_source_access: read_only
+  unverified_bundle_execution: prohibited
+  full_rebuild_on_trusted_push: true
+  source_or_candidate_upload_to_public_ci_artifacts: false
+  successful_ci_is_diagnostic_only: true

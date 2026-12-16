@@ -1,0 +1,98 @@
+name: Ariadne active reconstruction policy and historical replay
+on:
+  push:
+    paths:
+      - 'model/ariadne/**'
+      - '.github/workflows/ariadne-static-reconstruction.yml'
+  pull_request:
+    paths:
+      - 'model/ariadne/**'
+      - '.github/workflows/ariadne-static-reconstruction.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Active readiness or historical V1091 replay (not current solver)'
+        type: choice
+        options:
+          - active_readiness
+          - historical_v1091_replay
+        default: active_readiness
+permissions:
+  contents: read
+concurrency:
+  group: ariadne-static-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  policy:
+    name: Active anti-coupling policy tests (not model validation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install PyYAML==6.0.2
+      - run: |
+          python -m py_compile model/ariadne/policy.py
+          python model/ariadne/policy.py
+  active_readiness:
+    name: Active model readiness (fails on unresolved blockers)
+    needs: policy
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.mode == 'active_readiness')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install PyYAML==6.0.2
+      - name: Report actual source and solver readiness
+        env:
+          ARIADNE_V1091_REBUILD_CONFIG: ${{ secrets.ARIADNE_V1091_REBUILD_CONFIG }}
+        run: python model/ariadne/policy.py --readiness
+      - name: Preserve blocked state evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ariadne-active-readiness-NOT-MODEL-VALIDATION
+          path: ci-report/
+          if-no-files-found: warn
+          retention-days: 30
+  historical_replay:
+    name: V1091 historical reproduction (not active optimization)
+    needs: policy
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'historical_v1091_replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Require authorized read-only private source
+        env:
+          ARIADNE_V1091_REBUILD_CONFIG: ${{ secrets.ARIADNE_V1091_REBUILD_CONFIG }}
+        run: |
+          if [ -z "$ARIADNE_V1091_REBUILD_CONFIG" ]; then
+            echo "::error::SOURCE_ACCESS_BLOCKED: private Drive configuration missing."
+            exit 1
+          fi
+      - name: Install historical replay dependencies
+        run: python -m pip install PyYAML==6.0.2 numpy==2.3.5 scipy==1.17.0 numba==0.65.1 Pillow==12.3.0 opencv-python-headless==4.13.0.92 google-auth==2.40.3 requests==2.32.5
+      - name: Reproduce fixed V1091 experiment only
+        env:
+          ARIADNE_V1091_REBUILD_CONFIG: ${{ secrets.ARIADNE_V1091_REBUILD_CONFIG }}
+        run: python model/ariadne/V1091/ci.py
+      - name: Upload historical numerical evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V1091-historical-replay-NOT-ART-ACCEPTED
+          path: ci-report/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Remove private inputs
+        if: always()
+        run: rm -rf work-v1091

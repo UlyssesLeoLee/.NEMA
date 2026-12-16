@@ -1,0 +1,57 @@
+schema_version: '2.0'
+project: NEMA_Ariadne
+version: V1087_INDEPENDENT_STATIC_DIAGNOSTIC
+status: DIAGNOSTIC_NOT_ART_ACCEPTED
+baseline:
+  file: Ariadne_V1086_StaticAuthority_Diagnostic.glb
+  sha256: 1ac80727f8108a984d3e6a77cef53686546937439114a9eaeb14cc3723189cdb
+  bytes: 777733736
+candidate:
+  file: Ariadne_V1087_IndependentStatic_Diagnostic.glb
+  local_verified_sha256: cd3336920870d407cf2e91bdd45556b0b78853b91fab8d1f234058372549fde5
+  bytes: 779037744
+implementation:
+  bundle: Ariadne_V1087_delivery.zip
+  sha256: 002b96cd4cb10bcddc2253570d79998fe0185853e7b4ff184c8bf1bef2f7a338
+  drive_file_id: 1110R1B_XyGALo0EXnqihs0huGFkeAFlk
+  entrypoint: V1087_refine.py
+  source_preparation: prepare_source.py
+  source_recovery: exact_verified_V1051_plus_V1086_delta
+authority:
+  current_user_and_approved_art: primary
+  static_face_over_legacy_visemes: true
+  historical_morph_data: archive_only
+  source_shape_is_not_target: true
+  physical_and_engineering_gates: mandatory
+  method_replaceable: true
+  no_metric_substitution_for_art: true
+  no_silent_fallback: true
+  no_cross_track_geometry_write: true
+tracks:
+  face:
+    method: thin_plate_skin_fit_and_independent_lip_landmarks
+    rejected: discontinuous_screened_graph_patch
+    replacement: continuous_spatial_landmark_field
+    preserve: [eye_geometry, eye_materials, skin_textures]
+  torso:
+    method: independent_paired_surface_anchors_and_screened_graph
+    garment: independent_anchors_and_contact_clearance
+    next: anatomical_feature_loop_retopology_and_independent_support_panels
+  grip:
+    preserve: true
+  clavicle_neck:
+    preserve: true
+validation:
+  body_morph_count: 0
+  face_area_ratio: [0.65, 1.45]
+  torso_area_ratio: [0.66, 1.50]
+  no_new_detected_triangle_intersections: true
+  triangle_test_scope: strict_noncoplanar_ROI_only
+  preserve_hand_and_outside_roi: true
+  actual_cpu_preview: true
+  reference_camera_status: uncalibrated_qualitative
+  required_full_spherical_views_for_release: 26
+  full_pbr_validation: pending
+  dynamic_retarget: pending
+  manual_art_acceptance: required
+  release_approved: false
