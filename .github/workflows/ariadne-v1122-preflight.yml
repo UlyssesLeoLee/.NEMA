@@ -1,0 +1,29 @@
+name: Ariadne V1122 rendering preflight
+on:
+  push:
+    branches: [ariadne/v1122-react]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          python -m pip install opencv-python-headless numpy
+          blender --version
+          python -c "import cv2; print(cv2.__version__)"
+          mkdir -p diagnostic
+          find . -iname '*1121*' -o -iname '*.glb' > diagnostic/model-inventory.txt
+          cat diagnostic/model-inventory.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v1122-preflight
+          path: diagnostic/
