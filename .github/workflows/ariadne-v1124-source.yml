@@ -1,0 +1,33 @@
+name: Ariadne V1124 private source recovery
+on:
+  push:
+    branches: [ariadne/v1122-react]
+    paths: ['.github/workflows/ariadne-v1124-source.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore private GLB without publishing it
+        env:
+          DRIVE_TOKEN: ${{ secrets.ARIADNE_DRIVE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$DRIVE_TOKEN" || { echo 'Missing Drive credential'; exit 1; }
+          curl --fail --silent --show-error --retry 2 -H "Authorization: Bearer $DRIVE_TOKEN" 'https://www.googleapis.com/drive/v3/files/1tDGPU-UAWzHyubvvxOlpjbH7IhxWY_TT?alt=media' -o source.glb
+          python - <<'PY'
+          import struct, pathlib, hashlib
+          p=pathlib.Path('source.glb')
+          assert p.stat().st_size == 103288200
+          with p.open('rb') as f:
+              magic,version,length=struct.unpack('<4sII',f.read(12))
+              assert magic==b'glTF' and version==2 and length==p.stat().st_size
+              f.seek(0)
+              print('Source SHA256:',hashlib.file_digest(f,'sha256').hexdigest())
+          PY
+      - name: Verify Blender import
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender
+          blender -b --factory-startup --python-exit-code 1 --python-expr "import bpy; bpy.ops.import_scene.gltf(filepath='source.glb'); assert any(o.type=='MESH' for o in bpy.context.scene.objects); print('GLB import passed')"
